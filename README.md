@@ -7,7 +7,7 @@
 <table align="center">
   <tr>
     <th>🤖 Android</th>
-    <th> iPhone / iPad</th>
+    <th>📱 iPhone / iPad</th>
   </tr>
   <tr>
     <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.3.apk"><b>Download the app (APK, v1.3)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
@@ -47,7 +47,7 @@ From then on, the app updates itself. Planner changes arrive when you open it wi
 
 Rather not install an APK? Open the [web app](https://nmeaden.github.io/badge-iq-27/) in Chrome, tap **⋮**, then **Install app** (or **Add to home screen**).
 
-###  iPhone and iPad
+### 📱 iPhone and iPad
 
 The APK file does **not** work on iPhone. Apple doesn't allow app files to be installed outside the App Store, so the iPhone version is a Home Screen web app:
 
