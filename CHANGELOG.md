@@ -2,6 +2,10 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 1.6.1 (20 Dec 2026)
+- **Fixed:** the Section menu opened behind the page, so its list couldn't be tapped. It now opens in place, pushing the page down.
+- **Android app:** steadier on tablets (split screen and resizing), and the update pop-up no longer tries to appear while the app is closing.
+
 ## 1.6 (20 Dec 2026)
 - **"How you play" is now the first setup step.** Pick your game mode and playstyle (each with a short description), and optionally mix in a second style, before the cap breaker, synergy and bonus questions.
 

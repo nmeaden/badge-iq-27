@@ -36,7 +36,9 @@ const path = require('path');
   await go(page, 'caps'); await page.click('[data-capadd="5"]');
   ok((await page.textContent('.stepper .num')) === '11', 'more cap breakers can be added later');
   for (const [id, label] of await page.$$eval('#seclist button', bs => bs.map(b => [b.dataset.tab, b.querySelector('b').textContent]))) {
-    await go(page, id);
+    await page.click('#secbtn');
+    if (id === 'loadout') ok(await page.evaluate(() => { const r = document.getElementById('seclist').getBoundingClientRect(); const el = document.elementFromPoint(r.x + 20, Math.min(innerHeight - 5, r.bottom - 15)); return !!el?.closest('#seclist'); }), 'section menu is on top and tappable (not clipped)');
+    await page.click(`#seclist button[data-tab="${id}"]`);
     ok(!(await page.isVisible('#seclist')) && (await page.textContent('#secbtn b')) === label, `section menu opens ${label} and closes`);
     ok((await page.textContent('#view')).length > 100, `tab ${label} renders`);
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `tab ${label} fits a 400px phone`);

@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.6",
-  "apk": "BadgeIQ27-v1.6.apk",
-  "notes": "Setup now starts by asking your game mode and playstyle."
+  "versionCode": 7,
+  "versionName": "1.6.1",
+  "apk": "BadgeIQ27-v1.6.1.apk",
+  "notes": "Fixes the Section menu not opening on phones and tablets, and makes the app steadier on tablets."
 }
