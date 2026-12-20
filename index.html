@@ -478,6 +478,7 @@ const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const GROUPS = [[0, 1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13, 14], [15, 16], [17, 18, 19, 20]];
 const TABS = [['loadout', 'Loadout'], ['synergy', 'Synergy'], ['caps', 'Cap breakers'], ['modes', 'Mode compare'], ['badges', 'All badges'], ['build', 'Build & budget']];
 const KEY = 'badgeiq27';
+const VERSION = '1.2', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -786,6 +787,7 @@ document.addEventListener('input', e => {
  if (e.target.id === 'pq') { pq = e.target.value; render(); }
 });
 addEventListener('claude:export', e => e.detail.setRows?.('#view', B.map((b, i) => ({ Badge: b.n, Category: C[b.c], Tier: plan ? T[plan.equip[i]] : '', Role: plan ? ({ F: 'Fuse', R: 'Reaction' })[plan.role[i]] || '' : '' }))));
+(() => { let app = ''; try { app = window.BadgeIQApp ? window.BadgeIQApp.version() : ''; } catch (e) { } const p = document.createElement('p'); p.id = 'ver'; p.textContent = `Badge IQ 27 · version ${VERSION} (${RELEASED})${app ? ' · Android app ' + app : ''}`; $('foot').appendChild(p); })();
 render();
 }
 

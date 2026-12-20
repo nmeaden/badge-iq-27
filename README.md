@@ -34,7 +34,7 @@ Pick a build, a game mode and a playstyle. Badge IQ works out the strongest load
 
 **Android (APK).** Download `BadgeIQ27.apk` on your phone and open it. When Android asks, allow installs from your browser or files app.
 
-Every version works offline once installed. The web app updates itself. For the APK, download the new file when there's an update.
+Every version works offline once installed, and both update themselves. The web app and the Android app fetch the newest planner whenever they open with internet. The Android app also tells you when a new APK is out. See [CHANGELOG.md](CHANGELOG.md) for what's changed.
 
 ## Where the data comes from
 
@@ -57,6 +57,10 @@ The badge tier engine matches 2KMyPLAYER's badge list on all 1,537 badge tiers a
 | `src/` | The parts `index.html` is built from: `head.html` + `data.json` + `engine.js` + `ui.js` |
 | `android/` | The Android wrapper and `build.sh`, which builds the APK from `index.html` |
 | `BadgeIQ27.apk` | The signed Android build |
+| `version.json` | The latest version number, which the Android app checks for updates |
+| `CHANGELOG.md` | Release notes |
+
+To release: bump `VERSION` in `src/ui.js`, rebuild `index.html`, bump the cache name in `sw.js`, and for app changes bump `versionCode`/`versionName` in `android/AndroidManifest.xml` and `version.json`, then run `android/build.sh`.
 
 ## Disclaimer
 
