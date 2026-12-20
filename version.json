@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.7",
-  "apk": "BadgeIQ27-v1.7.apk",
-  "notes": "Badge IQ now speaks Spanish, French and German: tap the flag at the top."
+  "versionCode": 10,
+  "versionName": "1.8",
+  "apk": "BadgeIQ27-v1.8.apk",
+  "notes": "Setup now asks about your build specialization and counts its rewards: bonus slots and tokens, cap breakers and the +2 synergy slot."
 }

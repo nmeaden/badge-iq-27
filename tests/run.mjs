@@ -63,6 +63,17 @@ D.goats.forEach((g, gi) => {
   }
 });
 console.log(`optimiser: ${runs} builds x modes x styles checked`);
+// 3b. build specialization rewards: the goal-10 +2 slot only fuses that discipline, and its cap breakers stay in that discipline or Free Throw
+const GROUPS = [[0, 1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13, 14], [15, 16], [17, 18, 19, 20]];
+D.goats.forEach((g, gi) => {
+  for (let sp = 0; sp < 6; sp++) {
+    const st = { r: g.r, h: g.h, steps: g.steps, done: Array(21).fill(0), plan: Array(21).fill(0), slots: g.slots, tokens: g.tokens, bonusS: 2, bonusT: 9, p1: 4, p2: 1, mode: 0, style: sp === 1 ? 1 : 11, style2: -1, pins: {}, pairs: [], spec: sp, specGoal: 10 };
+    const o = E.optimise(st);
+    ok(!o.pairs[0] || B[o.pairs[0].f].c === sp, `${g.name}: ${D.cats[sp]} +2 slot fuses ${o.pairs[0] && B[o.pairs[0].f].n}`);
+    const allow = [...new Set([...GROUPS[sp], 7])], a = E.advise(st, 2, allow);
+    ok(a.plan.every((v, i) => !v || allow.includes(i)) && a.plan.reduce((x, y) => x + y) <= 2, `${g.name}: ${D.cats[sp]} cap breakers stay in ${D.cats[sp]}`);
+  }
+});
 // 4. version numbers agree everywhere (app page, Android app, version.json, README download link)
 const V = readFileSync(new URL('src/ui.js', root), 'utf8').match(/const VERSION = '([^']+)'/)[1];
 const vj = JSON.parse(readFileSync(new URL('version.json', root)));

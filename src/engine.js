@@ -1,6 +1,6 @@
 // Badge IQ engine: tiers, playstyle weights, loadout optimiser, synergy search, cap breaker adviser.
 const ENGINE = (D) => {
- const B = D.badges, A = D.attrs, NB = B.length;
+ const B = D.badges, A = D.attrs, NB = B.length, CATS = D.cats;
  const idx = Object.fromEntries(B.map((b, i) => [b.n, i]));
  const TV = [0, 1, 1.75, 2.4, 2.95, 3.4];          // value of Off, Bronze, Silver, Gold, HoF, Legend
  const TVQ = [0, .55, 1.3, 2.2, 3, 3.7];         // 'fewer, higher tiers' preference
@@ -52,8 +52,10 @@ const ENGINE = (D) => {
   const pins = {};
   for (const [n, t] of Object.entries(st.pins || {})) if (idx[n] != null) pins[idx[n]] = t;
   const boosts = [...Array(st.p2 | 0).fill(2), ...Array(st.p1 | 0).fill(1)];
+  // a specialization's goal-10 +2 slot only takes a fuse badge from that discipline
+  const bcat = boosts.map((b, k) => k === 0 && b === 2 && st.spec >= 0 && st.spec < 6 && (st.specGoal | 0) >= 10 ? st.spec : -1);
   const manual = boosts.map((_, k) => { const p = (st.pairs || [])[k]; return p && idx[p[0]] != null ? [idx[p[0]], p[1] === 'none' ? -1 : p[1] != null && idx[p[1]] != null ? idx[p[1]] : -2] : null; });
-  return { tv: st.quality ? TVQ : TV, r, m, w, pops: B.map(b => b.pops[st.mode]), cap: B.map(b => b.pops[4]), S: st.slots.map(x => x | 0), T: st.tokens.map(x => x | 0), BS: st.bonusS | 0, BT: st.bonusT | 0, boosts, pins, manual, h: st.h };
+  return { tv: st.quality ? TVQ : TV, r, m, w, pops: B.map(b => b.pops[st.mode]), cap: B.map(b => b.pops[4]), S: st.slots.map(x => x | 0), T: st.tokens.map(x => x | 0), BS: st.bonusS | 0, BT: st.bonusT | 0, boosts, bcat, pins, manual, h: st.h };
  }
  const elig = (c, i) => c.m[i] > 0 && c.pins[i] !== -1;
  const baseVal = (c, i, t) => c.w[i] * c.tv[t] - .002 * B[i].cost[t];
@@ -154,7 +156,7 @@ const ENGINE = (D) => {
   const b = c.boosts[k];
   const base = evaluate(c, pairs.map((p, j) => j === k ? null : p));
   const cur = base.tabs.map((tb, j) => tb.V(...base.alloc[j]));
-  const fc = []; for (let i = 0; i < NB; i++) if (elig(c, i) && !used.has(i) && c.w[i] > .5) fc.push(i);
+  const fc = []; for (let i = 0; i < NB; i++) if (elig(c, i) && !used.has(i) && c.w[i] > .5 && (c.bcat[k] < 0 || B[i].c === c.bcat[k])) fc.push(i);
   fc.sort((x, y) => (c.w[y] * TV[Math.min(5, c.m[y] + b)] + .6 * B[y].cost[c.m[y]]) - (c.w[x] * TV[Math.min(5, c.m[x] + b)] + .6 * B[x].cost[c.m[x]]));
   let best = { gain: 0, f: -1, t: -1 };
   const fzOf = base.fz, rxOf = base.rx;
@@ -186,6 +188,7 @@ const ENGINE = (D) => {
    const [f, t] = mp, b = c.boosts[k];
    const taken = new Set(pairs.flatMap(p => p ? [p.f, p.t] : []));
    if (!elig(c, f) || taken.has(f)) { warn.push(`Pair ${k + 1}: ${B[f].n} isn't unlocked on this build, so the pair was auto-picked.`); return; }
+   if (c.bcat[k] >= 0 && B[f].c !== c.bcat[k]) { warn.push(`Pair ${k + 1}: ${B[f].n} can't go in the ${CATS[c.bcat[k]]} +2 slot, so the pair was auto-picked.`); return; }
    let tt = t;
    if (t === -2) tt = -1;
    if (t >= 0 && (!elig(c, t) || taken.has(t) || !B[f].to.includes(t))) { warn.push(`Pair ${k + 1}: ${B[t].n} can't react to ${B[f].n} here.`); tt = -1; }
@@ -234,7 +237,7 @@ const ENGINE = (D) => {
 
 
  // ---------- cap breaker adviser ----------
- function advise(st, n) {
+ function advise(st, n, allow) {
   const cur = JSON.parse(JSON.stringify(st));
   let rem = n;
   const base = optimise(cur), pairs = base.pairs;
@@ -243,7 +246,7 @@ const ENGINE = (D) => {
   let now = score(cur); const moves = [];
   for (let guard = 0; rem > 0 && guard < 40; guard++) {
    const r = ratings(cur), m = tiers(r, cur.h), w = weights(cur), cands = [];
-   const add = (inc) => { const k = sum(Object.values(inc)); if (k < 1 || k > rem) return; const s2 = { ...cur, plan: cur.plan.slice() }; for (const [i, v] of Object.entries(inc)) s2.plan[i] += v; const m2 = tiers(ratings(s2), s2.h); let px = 0; for (let j = 0; j < NB; j++) px += w[j] * (TV[m2[j]] - TV[m[j]]); cands.push({ inc, k, s2, px: px / k }); };
+   const add = (inc) => { const k = sum(Object.values(inc)); if (k < 1 || k > rem || (allow && Object.keys(inc).some(i => !allow.includes(+i)))) return; const s2 = { ...cur, plan: cur.plan.slice() }; for (const [i, v] of Object.entries(inc)) s2.plan[i] += v; const m2 = tiers(ratings(s2), s2.h); let px = 0; for (let j = 0; j < NB; j++) px += w[j] * (TV[m2[j]] - TV[m[j]]); cands.push({ inc, k, s2, px: px / k }); };
    for (let i = 0; i < 21; i++) for (let k = 1; k <= Math.min(3, left(cur, i)); k++) add({ [i]: k });
    B.forEach((b, j) => {
     if (cur.h < b.lo || cur.h > b.hi || m[j] >= 4 || w[j] < 1) return;

@@ -8,7 +8,7 @@ const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every catego
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '1.7', RELEASED = '20 Dec 2026';
+const VERSION = '1.8', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -18,7 +18,7 @@ function fromGoat(gi, keep = {}) {
  const g = G[gi];
  return { v: 1, g: gi, custom: false, mode: keep.mode ?? 0, style: keep.style ?? 0, style2: keep.style2 ?? -1, quality: keep.quality ?? false,
   h: g.h, r: g.r.slice(), steps: g.steps.map(s => s.slice()), done: z(21), plan: z(21), slots: g.slots.slice(), tokens: g.tokens.slice(),
-  bonusS: keep.bonusS ?? 0, bonusT: keep.bonusT ?? 0, p1: keep.p1 ?? 4, p2: keep.p2 ?? 0, pins: {}, pairs: [], capN: keep.capN ?? 0, tab: keep.tab || 'loadout', capMode: 'plan', saves: keep.saves || [], chosen: true };
+  bonusS: keep.bonusS ?? 0, bonusT: keep.bonusT ?? 0, p1: keep.p1 ?? 4, p2: keep.p2 ?? 0, pins: {}, pairs: [], capN: keep.capN ?? 0, spec: -1, specGoal: 0, specCap: 0, tab: keep.tab || 'loadout', capMode: 'plan', saves: keep.saves || [], chosen: true };
 }
 const styleFor = p => ({ PG: 0, SG: 0, SF: 5, PF: 9, C: 7 })[p];
 function blankCustom(keep) {
@@ -127,9 +127,9 @@ function synergy() {
  const elig = B.map((b, i) => i).filter(i => p.c.m[i] > 0).sort((a, b) => B[a].n.localeCompare(B[b].n));
  const cards = p.pairs.map((pr, k) => {
   const b = p.c.boosts[k], manual = (S.pairs || [])[k];
-  if (!pr) return `<section class="card"><h3>Pair ${k + 1} · +${b}</h3><p class="hint">No pair adds value with this budget. Pick one yourself below.</p>${pairSelects(k, null, elig)}</section>`;
+  if (!pr) return `<section class="card"><h3>Pair ${k + 1} · +${b}${p.c.bcat[k] >= 0 ? ' · ' + C[p.c.bcat[k]] : ''}</h3><p class="hint">No pair adds value with this budget. Pick one yourself below.</p>${pairSelects(k, null, elig)}</section>`;
   const f = pr.f, t = pr.t, pops = p.c.pops[f], cap = p.c.cap[f];
-  return `<section class="card"><h3 style="display:flex;justify-content:space-between">Pair ${k + 1} · +${b}<small class="why">${manual ? 'Your pick' : 'Auto-picked'}</small></h3>
+  return `<section class="card"><h3 style="display:flex;justify-content:space-between">Pair ${k + 1} · +${b}${p.c.bcat[k] >= 0 ? ' · ' + C[p.c.bcat[k]] : ''}<small class="why">${manual ? 'Your pick' : 'Auto-picked'}</small></h3>
   <div class="pair" style="margin-top:10px">
    <div class="side">${medal(p.start[f])}<div><b>${bname(f)}</b><br><small class="why">Fuse · ${tc(p.equip[f])} → ${tc(p.start[f])} from tip-off · costs 0 tokens</small></div></div>
    <div class="arrow">${pops} pops<small>in ${E.MODES[S.mode]}, max ${cap} a possession</small></div>
@@ -162,16 +162,16 @@ function pops() {
 function pairSelects(k, pr, elig) {
  const f = pr ? pr.f : -1, t = pr ? pr.t : -1;
  const used = new Set(plan.pairs.flatMap((p, j) => p && j !== k ? [p.f, p.t] : []));
- const fo = opt('a', 'Auto', (S.pairs[k] ? f : 'a')) + elig.filter(i => !used.has(i)).map(i => opt(i, B[i].n, S.pairs[k] ? f : 'a')).join('');
+ const fo = opt('a', 'Auto', (S.pairs[k] ? f : 'a')) + elig.filter(i => !used.has(i) && (plan.c.bcat[k] < 0 || B[i].c === plan.c.bcat[k])).map(i => opt(i, B[i].n, S.pairs[k] ? f : 'a')).join('');
  const ro = f >= 0 ? opt(-1, 'None', t) + B[f].to.filter(i => plan.c.m[i] > 0 && !used.has(i)).sort((a, b) => B[a].n.localeCompare(B[b].n)).map(i => opt(i, B[i].n, t)).join('') : '';
  return `<div class="flds" style="margin-top:8px"><label class="fld">Fuse<select data-fuse="${k}">${fo}</select></label>${f >= 0 ? `<label class="fld">Reaction<select data-react="${k}">${ro}</select></label>` : ''}</div>`;
 }
 
 // ---------- cap breakers ----------
 function caps() {
- const r = E.ratings(S), adv = cache.adv || (cache.adv = E.advise(S, Math.max(0, S.capN - sum(S.plan))));
+ const r = E.ratings(S), adv = cache.adv || (cache.adv = planCaps(Math.max(0, S.capN - sum(S.plan))));
  const planned = sum(S.plan), applied = sum(S.done);
- const sug = adv.moves.length ? adv.moves.map(mv => `<div class="sug"><span class="inc">+${sum(Object.values(mv.inc))}</span><div><b>${Object.entries(mv.inc).map(([i, k]) => esc(A[i]) + ' +' + k).join(', ')}</b><br><small class="why">${mv.gains.length ? mv.gains.map(([j, t]) => tc(t) + ' ' + bname(j)).join(' · ') : 'Raises ratings toward the next tier'}</small></div></div>`).join('') : '<p class="hint">No more cap breakers would change this loadout.</p>';
+ const sug = adv.moves.length ? adv.moves.map(mv => `<div class="sug"><span class="inc">+${sum(Object.values(mv.inc))}</span><div><b>${Object.entries(mv.inc).map(([i, k]) => esc(A[i]) + ' +' + k).join(', ')}</b>${mv.spec ? `<small class="why"> · ${C[S.spec]} specialization cap breaker</small>` : ''}<br><small class="why">${mv.gains.length ? mv.gains.map(([j, t]) => tc(t) + ' ' + bname(j)).join(' · ') : 'Raises ratings toward the next tier'}</small></div></div>`).join('') : '<p class="hint">No more cap breakers would change this loadout.</p>';
  const rows = GROUPS.map((g, c) => `<section class="card"><h3>${C[c]}</h3>${g.map(i => {
   const st = S.steps[i], d = S.done[i], pl = S.plan[i];
   const btns = st.map((v, k) => { const cls = k < d ? 'done' : k < d + pl ? 'plan' : ''; const to = Math.min(99, S.r[i] + sum(st.slice(0, k + 1))); return `<button type="button" class="step ${cls}" data-step="${i}:${k}" aria-label="${esc(A[i])} step ${k + 1} to ${to}">+${v}<small>${to}</small></button>`; }).join('');
@@ -237,7 +237,7 @@ function build() {
  <div class="grid" style="margin-top:14px">
  <section class="card"><h2>Budget</h2><p class="hint">Badge slots and tokens per category, from your badge screen. GOAT builds start with their in-game base.</p>
  <div class="budget"><span class="why">Category</span><span class="why">Slots</span><span class="why">Tokens</span></div>${bud}
- <div class="budget" style="margin-top:10px"><b>Bonus (any category)</b><input id="bS" type="number" min="0" max="12" value="${S.bonusS}" data-bonus="S" aria-label="Bonus slots"><input id="bT" type="number" min="0" max="12" value="${S.bonusT}" data-bonus="T" aria-label="Bonus tokens"></div>
+ <div class="budget" style="margin-top:10px"><b>Bonus (any category)</b><input id="bS" type="number" min="0" max="30" value="${S.bonusS}" data-bonus="S" aria-label="Bonus slots"><input id="bT" type="number" min="0" max="30" value="${S.bonusT}" data-bonus="T" aria-label="Bonus tokens"></div>
  <p class="hint">Bonus slots and tokens from rewards are placed in whichever categories gain the most.</p>
  <div class="btns">${S.custom ? '' : '<button class="btn ghost" type="button" data-act="resetbud">Reset to template</button>'}<button class="btn ghost" type="button" data-act="resetup">Answer the setup questions again</button></div></section>
  <section class="card"><h2>Your builds</h2>
@@ -270,10 +270,39 @@ function iosTip() {
  return `<div class="card" id="iostip" style="border:2px solid var(--or);margin-bottom:14px"><b>Install Badge IQ on your iPhone.</b> Tap the <b>Share</b> button <svg viewBox="0 0 20 24" width="16" height="19" aria-hidden="true" style="vertical-align:-3px"><path d="M10 1v14M5 6l5-5 5 5M3 10v12h14V10" fill="none" stroke="currentColor" stroke-width="2"/></svg> in Safari's toolbar, then <b>Add to Home Screen</b>. It opens full screen like an app, works offline and updates itself.<div class="btns"><button class="btn ghost" type="button" data-act="iosok">Got it</button></div></div>`;
 }
 // ---------- setup questions (after picking a build) ----------
-const SETUP_STEPS = ['How you play', 'Cap breakers', 'Synergy slots', 'Bonus badges'];
+const SETUP_STEPS = ['How you play', 'Specialization', 'Cap breakers', 'Synergy slots', 'Bonus badges'];
+// Build specialization rewards (nba2klab /nba2k-build-specializations): the same ladder for all six disciplines.
+// Goal 7: 1 bonus slot + 4 bonus tokens. Goal 8: 1 bonus slot + 5 bonus tokens. Goal 9: 2 cap breakers for that discipline. Goal 10: a +2 synergy slot for that discipline.
+const SPEC = [
+ { need: [[1], [2], [0], [3]], g: [['Soft Touch', 'Get 500 layups'], ['Poster', 'Get 500 dunks'], ['Certified Closer', 'Win 125 games with 6+ shots made in the paint in each'], ['Own the Block', 'Get 2,500 shots made in the paint']] },
+ { need: [[5, 6]], g: [['The Lost Art', 'Make 600 mid-range shots'], ['The Perfect Release', 'Make 600 threes'], ['Victory from Deep', 'Win 125 games with 5+ jump shots made in each'], ["Sharpshooter's Legacy", 'Make 2,500 mid-range shots or 2,500 threes']] },
+ { need: [[8], [9]], g: [['Playmakers Club', 'Get 500 assists or 500 relay assists'], ['Style Points Only', 'Get 550 flashy assists'], ['Game-Winning Dimes', 'Win 125 games with 5+ assists in each'], ['Playmaking Prodigy', 'Get 2,500 assists']] },
+ { need: [[12, 13], [11, 14]], g: [['Sticky Fingers', 'Get 500 steals or 500 blocks'], ["The Stopper's Mentality", 'Defend 600 shots well'], ['Earning the Ws', 'Win 125 games with 3+ steals and blocks combined in each'], ['Defensive Throne', 'Defend 1,500 shots well, plus 1,000 steals or 1,000 blocks']] },
+ { need: [[15], [16]], g: [["Janitor's Shift", 'Get 500 defensive rebounds'], ['Crash the Party', 'Get 500 offensive rebounds'], ['Wiping the Slate', 'Win 125 games with 5+ rebounds in each'], ['The Board Room CEO', 'Get 1,250 defensive and 1,250 offensive rebounds']] },
+ { need: [], g: [['Follow Through', 'Get 400 putback buckets'], ['Physicality', 'Get 600 good screens'], ['Pure Hustle', 'Get 900 good screens and 600 putback dunks'], ['Jack of all Trades', 'Win 200 games with a point, rebound, assist and steal or block in each']] }];
+const specS = () => S.spec >= 0 ? (S.specGoal >= 7) + (S.specGoal >= 8) : 0, specT = () => S.spec >= 0 ? 4 * (S.specGoal >= 7) + 5 * (S.specGoal >= 8) : 0;
+const specAllow = () => S.spec >= 0 && S.specGoal >= 9 ? [...new Set([...GROUPS[S.spec], 7])] : null;
+const specNeed = k => SPEC[k].need.length ? SPEC[k].need.map(g => g.map(i => '60 ' + A[i]).join(' and ')).join(' or ') : 'No rating needed';
+const specOk = k => { const r = E.ratings(S); return !SPEC[k].need.length || SPEC[k].need.some(g => g.every(i => r[i] >= 60)); };
+// fold earned specialization rewards into the bonus, synergy and cap breaker answers (max, so nothing is counted twice)
+function applySpec() {
+ if (S.spec < 0) { S.specGoal = 0; S.specCap = 0; return; }
+ if (S.specGoal < 9) S.specCap = 0;
+ S.bonusS = Math.max(S.bonusS, specS()); S.bonusT = Math.max(S.bonusT, specT());
+ if (S.specGoal >= 10 && S.p2 < 1) { S.p2 = 1; S.pairs = []; }
+ S.capN = Math.max(S.capN, S.specCap);
+}
+// plan n unused cap breakers: the specialization ones first (their discipline or Free Throw only), then the rest anywhere
+function planCaps(n) {
+ const al = specAllow(), k = al ? Math.min(n, S.specCap | 0) : 0;
+ const a1 = k ? E.advise(S, k, al) : { plan: S.plan.slice(), moves: [] };
+ a1.moves.forEach(m => m.spec = true);
+ const a2 = n - k > 0 ? E.advise({ ...S, plan: a1.plan }, n - k) : { plan: a1.plan, moves: [] };
+ return { plan: a2.plan, moves: [...a1.moves, ...a2.moves] };
+}
 const STYLE_DESC = ['Scores from all three levels off the dribble', 'Spots up and lets it fly off the catch', 'Attacks the rim with dunks and layups', 'Runs the offence and sets up teammates', 'Locks up the best scorer on the other team', 'Spaces the floor and guards the perimeter', 'Backs down and scores in the post', 'Blocks and contests everything at the rim', 'Owns the boards at both ends', 'Big who pops out and shoots', 'Slashes on offence and locks down on defence', 'No fixed style: a bit of everything'];
 const MODE_DESC = ['5v5 with randoms or your squad', 'Half court, three a side', 'Half court, two a side', 'One on one'];
-const firstStep = () => 1, nextStep = n => (S.custom && n + 1 === 2) ? 3 : n + 1, prevStep = n => (S.custom && n - 1 === 2) ? 1 : Math.max(1, n - 1);
+const firstStep = () => 1, nextStep = n => (S.custom && n + 1 === 3) ? 4 : n + 1, prevStep = n => (S.custom && n - 1 === 3) ? 2 : Math.max(1, n - 1);
 function segNum(attr, from, to, cur, fmt = n => n, val = n => n) { let o = ''; for (let n = from; n <= to; n++) o += `<button type="button" ${attr}="${val(n)}" aria-pressed="${cur === n}">${fmt(n)}</button>`; return `<div class="seg wrap">${o}</div>`; }
 function capStepper(setup) {
  const a = setup ? 'data-scap' : 'data-capadd';
@@ -289,21 +318,31 @@ function setup() {
   <div class="goats">${E.STYLES.map((x, k) => `<button type="button" class="goat" data-sstyle="${k}" aria-pressed="${S.style === k}"><b>${esc(x[0])}</b><small>${STYLE_DESC[k] || ''}</small></button>`).join('')}</div>
   <div class="flds" style="max-width:420px;margin-top:16px"><label class="fld">Mix in a second style (optional)<select id="sstyle2">${opt(-1, 'Nothing', S.style2) + E.STYLES.map((x, k) => k === S.style ? '' : opt(k, x[0], S.style2)).join('')}</select></label></div>`;
  } else if (st === 2) {
+  const k = S.spec, earned = [];
+  if (k >= 0) { if (S.specGoal >= 7) earned.push(`+${specS()} bonus badge slot${specS() > 1 ? 's' : ''} and +${specT()} bonus tokens`); if (S.specGoal >= 9) earned.push(`2 ${C[k]} cap breakers`); if (S.specGoal >= 10) earned.push(`+2 ${C[k]} synergy slot`); }
+  const rw = ['1 bonus badge slot and 4 bonus tokens', '1 bonus badge slot and 5 bonus tokens', '2 cap breakers', 'a +2 synergy slot'];
+  body = `<h2>Which build specialization are you on?</h2><p class="hint">Specializations are the discipline quests on your MyPLAYER. Goals 7 to 10 give badge rewards, so Badge IQ counts them for you. Pick None if you haven't chosen one.</p>
+  <div class="goats"><button type="button" class="goat" data-sspec="-1" aria-pressed="${k < 0}"><b>None</b><small>No specialization yet</small></button>${C.map((c, j) => `<button type="button" class="goat" data-sspec="${j}" aria-pressed="${k === j}"><b>${c}</b><small>${specOk(j) ? 'Unlocked on this build' : 'Needs ' + esc(specNeed(j))}</small></button>`).join('')}</div>
+  ${k >= 0 ? `<h2 style="margin-top:22px">Highest ${C[k]} goal you've completed</h2>${specOk(k) ? '' : `<p class="hint" style="color:var(--bad)">This build doesn't meet the unlock rule shown above, so check the specialization in game.</p>`}${segNum('data-sgoal', 0, 10, S.specGoal)}
+  <div class="card" style="margin-top:12px">${SPEC[k].g.map(([nm, rq], j) => `<div class="row"><span class="inc" style="min-width:64px">Goal ${j + 7}</span><div class="nm"><b>${S.specGoal >= j + 7 ? '<span aria-hidden="true">✓ </span>' : ''}<span>${j === 2 ? `2 ${C[k]} cap breakers` : j === 3 ? `+2 ${C[k]} synergy slot` : rw[j]}</span></b><small><span>${esc(rq)}</span> <span data-notr>(${esc(nm)})</span></small></div></div>`).join('')}</div>
+  ${earned.length ? `<p class="hint" style="margin-bottom:0">You have earned:</p><ul class="hint" style="margin:4px 0">${earned.map(e => `<li>${e}</li>`).join('')}</ul><p class="hint">Badge IQ fills these in on the next steps. <span>The bonus slots and tokens are the same ones your badge screen already counts, so they aren't added twice.</span></p>` : `<p class="hint">Goals 1 to 6 give skill boosts and gear, which don't change badges. <span>The bonus slots and tokens are the same ones your badge screen already counts, so they aren't added twice.</span></p>`}
+  ${S.specGoal >= 9 ? `<h2 style="margin-top:18px">How many of your 2 ${C[k]} cap breakers are unused?</h2><p class="hint">These can only raise ${C[k]} ratings or Free Throw, so Badge IQ plans them there first.</p>${segNum('data-sscap', 0, 2, S.specCap)}` : ''}` : ''}`;
+ } else if (st === 3) {
   const has = A.map((a, i) => i).filter(i => S.steps[i].length);
-  body = `<h2>How many cap breakers do you have?</h2><p class="hint">Count the unused cap breakers in your inventory. Badge IQ will plan the best way to spend them. You can add more later on the Cap breakers tab.</p>
+  body = `<h2>How many cap breakers do you have?</h2><p class="hint">Count the unused cap breakers in your inventory. Badge IQ will plan the best way to spend them. You can add more later on the Cap breakers tab.${S.specCap ? ` <span>This includes your ${S.specCap} unused ${C[S.spec]} cap breaker${S.specCap > 1 ? 's' : ''}.</span>` : ''}</p>
   ${capStepper(true)}
   <h2 style="margin-top:22px">Which have you already applied?</h2><p class="hint">For each rating, tap how much you've already raised it with cap breakers in the game (the big number is the boost, the small one is the rating it gives). Leave it on None if you haven't used any.</p>
   <div class="btns" style="margin-bottom:6px"><button class="btn ghost" type="button" data-act="cbnone">I haven't used any</button></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))">${GROUPS.map((g, c) => { const rows = g.filter(i => has.includes(i)); return rows.length ? `<section class="card"><h3>${C[c]}</h3>${rows.map(i => `<div class="caprow"><div class="hd"><b>${esc(A[i])}</b><span><b>${Math.min(99, S.r[i] + sum(S.steps[i].slice(0, S.done[i])))}</b></span></div>${segNum('data-cbv', 0, S.steps[i].length, S.done[i], n => { const c = sum(S.steps[i].slice(0, n)); return `${n ? '+' + c : 'None'}<small class="to">${Math.min(99, S.r[i] + c)}</small>`; }, n => i + ':' + n)}</div>`).join('')}</section>` : ''; }).join('') || '<p class="hint">This build has no cap steps yet. You can add them later on the Cap breakers tab.</p>'}</div>`;
- } else if (st === 3) {
-  body = `<h2>How many synergy slots do you have?</h2><p class="hint">Look at your badge screen in the game. Each synergy slot holds one fuse and reaction pair. Most players unlock +1 slots first; +2 slots come from a specialization quest and Legend rep.</p>
+ } else if (st === 4) {
+  body = `<h2>How many synergy slots do you have?</h2><p class="hint">Look at your badge screen in the game. Each synergy slot holds one fuse and reaction pair. Most players unlock +1 slots first; +2 slots come from a specialization quest and Legend rep.${S.spec >= 0 && S.specGoal >= 10 ? ` <span>One +2 slot is your ${C[S.spec]} specialization reward, so its fuse badge must be a ${C[S.spec]} badge.</span>` : ''}</p>
   <div class="flds" style="grid-template-columns:1fr;max-width:560px"><div class="fld">+1 synergy slots${segNum('data-sp1', 0, 6, S.p1)}</div><div class="fld">+2 synergy slots${segNum('data-sp2', 0, 2, S.p2)}</div></div>`;
  } else {
-  body = `<h2>Any bonus badge slots or tokens?</h2><p class="hint">Bonus slots and tokens come from rewards and can go in any category. Check the dashed badge slots and the bonus token count on your badge screen. Badge IQ puts them wherever they help most.</p>
-  <div class="flds" style="grid-template-columns:1fr;max-width:560px"><div class="fld">Bonus badge slots${segNum('data-sbs', 0, 8, S.bonusS)}</div><div class="fld">Bonus tokens${segNum('data-sbt', 0, 8, S.bonusT)}</div></div>`;
+  body = `<h2>Any bonus badge slots or tokens?</h2><p class="hint">Bonus slots and tokens come from rewards and can go in any category. Check the dashed badge slots and the bonus token count on your badge screen. Badge IQ puts them wherever they help most.${specS() ? ` <span>Your ${C[S.spec]} specialization gives ${specS()} slot${specS() > 1 ? 's' : ''} and ${specT()} tokens of these.</span>` : ''}</p>
+  <div class="flds" style="grid-template-columns:1fr;max-width:560px"><div class="fld">Bonus badge slots${segNum('data-sbs', 0, 10, S.bonusS)}</div><div class="fld">Bonus tokens${segNum('data-sbt', 0, 20, S.bonusT)}</div></div>`;
  }
  return `<section class="card setup"><div class="dots">${dots}</div><p class="why" style="margin:6px 0 2px">Setting up <b>${esc(buildName())}</b></p>${body}
- <div class="btns" style="margin-top:16px">${st > 1 ? '<button class="btn ghost" type="button" data-act="sback">Back</button>' : ''}<button class="btn" type="button" data-act="snext">${st < 4 ? 'Next' : 'Build my loadout'}</button><button class="btn ghost" type="button" data-act="sskip">Skip setup</button></div></section>`;
+ <div class="btns" style="margin-top:16px">${st > 1 ? '<button class="btn ghost" type="button" data-act="sback">Back</button>' : ''}<button class="btn" type="button" data-act="snext">${st < 5 ? 'Next' : 'Build my loadout'}</button><button class="btn ghost" type="button" data-act="sskip">Skip setup</button></div></section>`;
 }
 const COOK = ['Reading your ratings', 'Checking badge tiers', 'Testing synergy pairs', 'Placing bonus slots', 'Locking in your loadout'];
 function cook(done, after) {
@@ -316,7 +355,8 @@ function cook(done, after) {
 }
 function finishSetup() {
  const custom = S.custom; S.setup = 0; S.tab = custom ? 'build' : 'loadout'; let planned = 0;
- cook(() => { if (!custom) { S.plan = z(21); if (S.capN > 0) { const adv = E.advise(S, S.capN); S.plan = adv.plan.slice(); planned = sum(S.plan); } } cache = {}; render(); scrollTo(0, 0); },
+ applySpec();
+ cook(() => { if (!custom) { S.plan = z(21); if (S.capN > 0) { const adv = planCaps(S.capN); S.plan = adv.plan.slice(); planned = sum(S.plan); } } cache = {}; render(); scrollTo(0, 0); },
   () => toast(custom ? 'Now enter your ratings from the game' : planned ? `Your loadout is ready, with ${planned} cap breaker${planned === 1 ? '' : 's'} planned` : 'Your loadout is ready'));
 }
 function render() {
@@ -369,6 +409,9 @@ document.addEventListener('click', e => {
  if (d.capadd) return commit(() => { S.capN = Math.max(0, Math.min(200, S.capN + +d.capadd)); if (S.capN < sum(S.plan)) S.plan = z(21); });
  if (d.sp1 !== undefined) { S.p1 = +d.sp1; S.pairs = []; render(); return; }
  if (d.sp2 !== undefined) { S.p2 = +d.sp2; S.pairs = []; render(); return; }
+ if (d.sspec !== undefined) { S.spec = +d.sspec; if (S.spec < 0) { S.specGoal = 0; S.specCap = 0; } render(); return; }
+ if (d.sgoal !== undefined) { S.specGoal = +d.sgoal; S.specCap = S.specGoal >= 9 ? (S.specCap || 2) : 0; render(); return; }
+ if (d.sscap !== undefined) { S.specCap = +d.sscap; render(); return; }
  if (d.sbs !== undefined) { S.bonusS = +d.sbs; render(); return; }
  if (d.sbt !== undefined) { S.bonusT = +d.sbt; render(); return; }
  if (d.capmode) { S.capMode = d.capmode; render(); return; }
@@ -388,7 +431,7 @@ document.addEventListener('click', e => {
  if (a === 'clearplan') commit(() => S.plan = z(21));
  if (a === 'resetbud') commit(() => { S.slots = G[S.g].slots.slice(); S.tokens = G[S.g].tokens.slice(); });
  if (a === 'custom') { commit(() => { pickOpen = false; S = { ...blankCustom(S), saves: S.saves }; S.tab = 'build'; S.setup = firstStep(); }); document.querySelector('.setup')?.scrollIntoView(); }
- if (a === 'snext') { if (S.setup < 4) { S.setup = nextStep(S.setup); render(); document.querySelector('.setup')?.scrollIntoView(); } else finishSetup(); }
+ if (a === 'snext') { if (S.setup === 2) applySpec(); if (S.setup < 5) { S.setup = nextStep(S.setup); render(); document.querySelector('.setup')?.scrollIntoView(); } else finishSetup(); }
  if (a === 'sback') { S.setup = prevStep(S.setup); render(); document.querySelector('.setup')?.scrollIntoView(); }
  if (a === 'sskip') finishSetup();
  if (a === 'cbnone') { S.done = z(21); render(); }
@@ -415,7 +458,7 @@ document.addEventListener('change', e => {
  if (d.rating) return commit(() => S.r[+d.rating] = Math.max(25, Math.min(99, +t.value | 0)));
  if (d.slot) return commit(() => S.slots[+d.slot] = Math.max(0, Math.min(12, +t.value | 0)));
  if (d.token) return commit(() => S.tokens[+d.token] = Math.max(0, Math.min(40, +t.value | 0)));
- if (d.bonus) return commit(() => S['bonus' + d.bonus] = Math.max(0, Math.min(12, +t.value | 0)));
+ if (d.bonus) return commit(() => S['bonus' + d.bonus] = Math.max(0, Math.min(30, +t.value | 0)));
  if (d.steps) return commit(() => { const i = +d.steps; S.steps[i] = t.value.split(/[^0-9]+/).filter(Boolean).map(Number).filter(x => x > 0 && x < 40).slice(0, 5); S.done[i] = Math.min(S.done[i], S.steps[i].length); S.plan[i] = Math.min(S.plan[i], S.steps[i].length - S.done[i]); });
  if (t.id === 'bcat') { bcat = +t.value; render(); }
  if (t.id === 'bstat') { bstat = t.value; render(); }

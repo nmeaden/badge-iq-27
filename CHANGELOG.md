@@ -2,6 +2,10 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 1.8 (20 Dec 2026)
+- **Build specialization rewards.** Setup has a new step: pick your specialization (Finishing, Shooting, Playmaking, Defense, Rebounding or Physicals) and the highest goal you've completed. Every discipline gives the same badge rewards (from nba2klab): goal 7 is 1 bonus slot and 4 bonus tokens, goal 8 is 1 bonus slot and 5 bonus tokens, goal 9 is 2 cap breakers for that discipline, goal 10 is a +2 synergy slot for that discipline. Badge IQ fills these into the bonus, cap breaker and synergy answers without counting them twice.
+- Specialization cap breakers are planned only on that discipline's ratings or Free Throw, and the specialization +2 synergy slot only fuses a badge from that discipline. The setup also shows whether the build meets the specialization's unlock rule.
+
 ## 1.7 (20 Dec 2026)
 - **Languages.** A flag button at the top switches between English, Español, Français and Deutsch. It picks your phone's language the first time. Attributes, categories, tiers, playstyles and badge descriptions are translated; badge names stay in English so they match guides and videos.
 
