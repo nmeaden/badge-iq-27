@@ -10,7 +10,7 @@
     <th>📱 iPhone / iPad</th>
   </tr>
   <tr>
-    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.6.2.apk"><b>Download the app (APK, v1.6.2)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
+    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.7.apk"><b>Download the app (APK, v1.7)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
     <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/"><b>Open in Safari</b></a><br><sub>Then tap Share → Add to Home Screen</sub></td>
   </tr>
 </table>
@@ -33,13 +33,14 @@ Pick a build and answer a few quick questions (game mode and playstyle, how many
 - **Badge explorer.** All 53 badges with requirements, your ratings, what the next tier needs, token costs, height limits and pop counts.
 - **Your call on any badge.** Pin a tier or set a badge to Never, and everything else is re-picked around it.
 - **Save, undo and share.** Builds save on your device, and a share link opens your exact setup for a friend.
+- **English, Español, Français, Deutsch.** Tap the flag at the top to switch language. Badge names stay in English so they match guides and videos.
 - **Pop counter.** Count fuse pops during a game and see when each reaction badge kicks in.
 
 ## Install it
 
 ### 🤖 Android phones and tablets
 
-1. On your phone, open **[BadgeIQ27-v1.6.2.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.6.2.apk)**. It downloads the app.
+1. On your phone, open **[BadgeIQ27-v1.7.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.7.apk)**. It downloads the app.
 2. Tap the downloaded file. If Android asks, allow installs from your browser or Files app.
 3. Open **Badge IQ** from your home screen.
 
@@ -86,14 +87,14 @@ Spotted a wrong tier, token cost or pop count? Use **Report wrong data or a bug*
 |---|---|
 | `index.html` | The whole app in one file, data included. Built from `src/`, don't edit by hand |
 | `index.html.sig` | Signature the Android app checks before accepting an update |
-| `src/` | `head.html` + `data.json` + `engine.js` + `ui.js` |
+| `src/` | `head.html` + `data.json` + `lang.json` + `i18n.js` + `engine.js` + `ui.js`. Translations live in `lang.json`: English text as the key, with `{}` for numbers and names |
 | `tools/build.py` | Builds `index.html` from `src/` (and signs it with `--sign KEY.pem`) |
 | `tools/refresh_data.py` | Re-downloads the data from nba2klab and 2KMyPLAYER and lists what changed. `--write` saves it |
 | `tests/run.mjs` | Data checks, the tier engine against 2KMyPLAYER's 1,537 GOAT badge tiers, and optimiser budget checks. `node tests/run.mjs` |
 | `tests/ui.cjs` | Browser smoke test with Playwright |
 | `manifest.webmanifest`, `sw.js`, icons | Install and offline support |
 | `android/` | The Android wrapper and `build.sh` |
-| `BadgeIQ27-v1.6.2.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
+| `BadgeIQ27-v1.7.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
 
 **After a game patch:** run `python3 tools/refresh_data.py`, check the listed changes, then run it with `--write`, run the tests, rebuild and release.
 

@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "1.6.2",
-  "apk": "BadgeIQ27-v1.6.2.apk",
-  "notes": "The Section menu now scrolls into view when you open it, and your attributes sit at the top of Build & budget."
+  "versionCode": 9,
+  "versionName": "1.7",
+  "apk": "BadgeIQ27-v1.7.apk",
+  "notes": "Badge IQ now speaks Spanish, French and German: tap the flag at the top."
 }

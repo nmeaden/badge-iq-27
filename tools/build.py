@@ -26,7 +26,8 @@ def read(p):
 def plain():
     """The single-file app without install tags (used for previews and the hosted artifact)."""
     return (read('src/head.html') + '<script id="data" type="application/json">' + read('src/data.json').strip()
-            + '</script>\n<script>\n' + read('src/engine.js').rstrip('\n') + '\n' + read('src/ui.js').rstrip('\n')
+            + '</script>\n<script id="lang" type="application/json">' + read('src/lang.json').strip()
+            + '</script>\n<script>\n' + read('src/i18n.js').rstrip('\n') + '\n' + read('src/engine.js').rstrip('\n') + '\n' + read('src/ui.js').rstrip('\n')
             + '\n\n</script>\n</body>\n</html>\n')
 
 

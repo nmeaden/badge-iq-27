@@ -2,6 +2,9 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 1.7 (20 Dec 2026)
+- **Languages.** A flag button at the top switches between English, Español, Français and Deutsch. It picks your phone's language the first time. Attributes, categories, tiers, playstyles and badge descriptions are translated; badge names stay in English so they match guides and videos.
+
 ## 1.6.2 (20 Dec 2026)
 - **Fixed:** on phones the Section menu opened below the bottom of the screen, so it looked like nothing happened. Opening it now scrolls it into view.
 - **Attributes first.** Build & budget now starts with your height and attributes, then budget, saves and build picker.
