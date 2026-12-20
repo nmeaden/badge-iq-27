@@ -31,7 +31,7 @@ Pick a build, a game mode and a playstyle. Badge IQ works out the strongest load
 
 **Android (web app).** Open the web app in Chrome, tap the menu, then **Install app** (or **Add to home screen**).
 
-**iPhone or iPad.** Open the web app in Safari, tap **Share**, then **Add to Home Screen**.
+**iPhone or iPad.** Open the web app in Safari, tap **Share**, then **Add to Home Screen**. It opens full screen, works offline and updates itself. (Apple doesn't allow sideloading app files like the APK without a paid developer account, so the Home Screen app is the iPhone version.)
 
 **Android (APK).** Download `BadgeIQ27.apk` on your phone and open it. When Android asks, allow installs from your browser or files app.
 

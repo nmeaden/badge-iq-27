@@ -12,7 +12,8 @@ import argparse, base64, os, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PWA_HEAD = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#0b0c10">\n'
             '<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n'
-            '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n')
+            '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n'
+            '<meta name="apple-mobile-web-app-title" content="Badge IQ">\n<meta name="apple-mobile-web-app-status-bar-style" content="black">\n')
 PWA_SW = ('<script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",'
           '()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>\n')
 

@@ -2,6 +2,9 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 1.3.1 (20 Dec 2026)
+- **iPhone and iPad.** On Safari, the start screen now explains how to install Badge IQ (Share, then Add to Home Screen). Home Screen installs get the name "Badge IQ", a proper status bar and room for the home bar. Works offline and updates itself like the Android version.
+
 ## 1.3 (20 Dec 2026)
 - **Pop counter tab.** Tap +1 each time a fuse badge pops in a game and see when its reaction badge is boosted. Counts survive closing the app; "New game" resets them.
 - **Share links.** "Copy share link" gives a normal link that opens the exact build for anyone. Old share codes still load.

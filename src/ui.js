@@ -7,7 +7,7 @@ const GROUPS = [[0, 1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13, 14], [15, 1
 const TABS = [['loadout', 'Loadout'], ['synergy', 'Synergy'], ['pops', 'Pop counter'], ['caps', 'Cap breakers'], ['modes', 'Mode compare'], ['badges', 'All badges'], ['build', 'Build & budget']];
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '1.3', RELEASED = '20 Dec 2026';
+const VERSION = '1.3.1', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -260,8 +260,14 @@ function welcome() {
  <p class="hint">Custom builds start blank: you'll need to type in your own attributes, height, badge budget and cap steps from the game.</p>
  <div class="goats">${list.map(([x, i]) => `<button type="button" class="goat" data-goat="${i}"><b>${esc(x.name)}</b><small>${x.pos} · "${esc(x.nick)}" · ${E.ft(x.h)} · Season ${x.season}</small></button>`).join('') || '<p class="hint">No builds match.</p>'}</div></section>`;
 }
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function iosTip() {
+ if (!IOS || navigator.standalone || window.BadgeIQApp || !/github\.io$/.test(location.hostname)) return '';
+ try { if (localStorage.getItem(KEY + '-iostip')) return ''; } catch (e) { }
+ return `<div class="card" id="iostip" style="border:2px solid var(--or);margin-bottom:14px"><b>Install Badge IQ on your iPhone.</b> Tap the <b>Share</b> button <svg viewBox="0 0 20 24" width="16" height="19" aria-hidden="true" style="vertical-align:-3px"><path d="M10 1v14M5 6l5-5 5 5M3 10v12h14V10" fill="none" stroke="currentColor" stroke-width="2"/></svg> in Safari's toolbar, then <b>Add to Home Screen</b>. It opens full screen like an app, works offline and updates itself.<div class="btns"><button class="btn ghost" type="button" data-act="iosok">Got it</button></div></div>`;
+}
 function render() {
- if (!S.chosen) { const f = document.activeElement?.id; header(); $('view').innerHTML = welcome(); if (f === 'pq') { const el = $('pq'); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); } save(); return; }
+ if (!S.chosen) { const f = document.activeElement?.id; header(); $('view').innerHTML = iosTip() + welcome(); if (f === 'pq') { const el = $('pq'); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); } save(); return; }
  const y = scrollY, f = document.activeElement?.id;
  compute(); header();
  $('view').innerHTML = (S.custom ? CUSTOM_NOTE : '') + VIEWS[S.tab]();
@@ -320,6 +326,7 @@ document.addEventListener('click', e => {
  if (a === 'custom') commit(() => { pickOpen = false; S = { ...blankCustom(S), saves: S.saves }; S.tab = 'build'; toast('Custom build: enter your attributes and budget from the game'); });
  if (a === 'save') commit(() => { const label = ($('svname').value || buildName()).trim(); if (S.custom) S.name = label; const { saves, ...rest } = S; S.saves = [{ label, when: 'Saved ' + new Date().toLocaleString(), state: JSON.stringify(rest) }, ...(S.saves || []).filter(x => x.label !== label)].slice(0, 20); toast('Saved'); });
  if (a === 'share') copyText(shareLink(), 'Share link copied: anyone who opens it gets this exact build');
+ if (a === 'iosok') { try { localStorage.setItem(KEY + '-iostip', '1'); } catch (e) { } $('iostip')?.remove(); }
  if (a === 'newgame') { pc = {}; savePc(); render(); toast('Pop counts reset'); }
  if (a === 'import') { try { const st = readCode($('code').value); commit(() => { S = { ...st, saves: S.saves, tab: 'loadout' }; }); toast('Build loaded'); } catch (err) { toast("That code didn't work"); } }
 });
