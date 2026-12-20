@@ -24,7 +24,8 @@ Pick a build, a game mode and a playstyle. Badge IQ works out the strongest load
 - **Mode compare.** Shows side by side how your best loadout changes between modes.
 - **Badge explorer.** All 53 badges with requirements, your ratings, what the next tier needs, token costs, height limits and pop counts.
 - **Your call on any badge.** Pin a tier or set a badge to Never, and everything else is re-picked around it.
-- **Save, undo and share.** Builds save on your device, and a share code lets a friend load your exact setup.
+- **Save, undo and share.** Builds save on your device, and a share link opens your exact setup for a friend.
+- **Pop counter.** Count fuse pops during a game and see when each reaction badge kicks in.
 
 ## Install it
 
@@ -48,19 +49,32 @@ Every version works offline once installed, and both update themselves. The web 
 
 The badge tier engine matches 2KMyPLAYER's badge list on all 1,537 badge tiers across the 29 GOAT builds. Data was last checked 20 December 2026, and patches can change it. Pop counts are community estimates, not official numbers.
 
+## Report a problem
+
+Spotted a wrong tier, token cost or pop count? Use **Report wrong data or a bug** at the bottom of the app, or [open an issue](https://github.com/nmeaden/badge-iq-27/issues/new/choose). A screenshot of your in-game badge screen helps most.
+
 ## For developers
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app in one file, data included |
+| `index.html` | The whole app in one file, data included. Built from `src/`, don't edit by hand |
+| `index.html.sig` | Signature the Android app checks before accepting an update |
+| `src/` | `head.html` + `data.json` + `engine.js` + `ui.js` |
+| `tools/build.py` | Builds `index.html` from `src/` (and signs it with `--sign KEY.pem`) |
+| `tools/refresh_data.py` | Re-downloads the data from nba2klab and 2KMyPLAYER and lists what changed. `--write` saves it |
+| `tests/run.mjs` | Data checks, the tier engine against 2KMyPLAYER's 1,537 GOAT badge tiers, and optimiser budget checks. `node tests/run.mjs` |
+| `tests/ui.cjs` | Browser smoke test with Playwright |
 | `manifest.webmanifest`, `sw.js`, icons | Install and offline support |
-| `src/` | The parts `index.html` is built from: `head.html` + `data.json` + `engine.js` + `ui.js` |
-| `android/` | The Android wrapper and `build.sh`, which builds the APK from `index.html` |
-| `BadgeIQ27.apk` | The signed Android build |
-| `version.json` | The latest version number, which the Android app checks for updates |
-| `CHANGELOG.md` | Release notes |
+| `android/` | The Android wrapper and `build.sh` |
+| `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK, the latest version number the app checks, release notes |
 
-To release: bump `VERSION` in `src/ui.js`, rebuild `index.html`, bump the cache name in `sw.js`, and for app changes bump `versionCode`/`versionName` in `android/AndroidManifest.xml` and `version.json`, then run `android/build.sh`.
+**After a game patch:** run `python3 tools/refresh_data.py`, check the listed changes, then run it with `--write`, run the tests, rebuild and release.
+
+**To release:** bump `VERSION` in `src/ui.js`, run `python3 tools/build.py --sign KEY.pem`, bump the cache name in `sw.js`, and for app changes bump `versionCode`/`versionName` in `android/AndroidManifest.xml` and `version.json`, then run `android/build.sh`. The page-signing key and APK keystore are kept out of the repo. A page pushed without a matching `index.html.sig` still works on the web, but Android app 1.3+ ignores it and keeps its last good copy.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The badge and build data is compiled from the sources above and stays theirs.
 
 ## Disclaimer
 

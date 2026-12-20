@@ -4,9 +4,10 @@ const E = ENGINE(D), B = D.badges, A = D.attrs, C = D.cats, G = D.goats;
 const T = ['Off', 'Bronze', 'Silver', 'Gold', 'Hall of Fame', 'Legend'], TS = ['Off', 'B', 'S', 'G', 'H', 'L'];
 const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const GROUPS = [[0, 1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13, 14], [15, 16], [17, 18, 19, 20]];
-const TABS = [['loadout', 'Loadout'], ['synergy', 'Synergy'], ['caps', 'Cap breakers'], ['modes', 'Mode compare'], ['badges', 'All badges'], ['build', 'Build & budget']];
+const TABS = [['loadout', 'Loadout'], ['synergy', 'Synergy'], ['pops', 'Pop counter'], ['caps', 'Cap breakers'], ['modes', 'Mode compare'], ['badges', 'All badges'], ['build', 'Build & budget']];
 const KEY = 'badgeiq27';
-const VERSION = '1.2.1', RELEASED = '20 Dec 2026';
+const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
+const VERSION = '1.3', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -32,6 +33,9 @@ const hist = [];
 let plan = null, cache = {};
 let bq = '', bcat = -1, bstat = 'unlocked', gq = '', pickOpen = false, pq = '', ppos = 'All';
 
+let pc = {};
+try { pc = JSON.parse(localStorage.getItem(KEY + '-pops')) || {}; } catch (e) { pc = {}; }
+function savePc() { try { localStorage.setItem(KEY + '-pops', JSON.stringify(pc)); } catch (e) { } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 hot?.snapshot?.(() => ({ S }));
 function commit(fn) { hist.push(JSON.stringify(S)); if (hist.length > 60) hist.shift(); fn(); cache = {}; render(); }
@@ -138,6 +142,20 @@ function synergy() {
  ${n ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr))">${cards}</div>` : '<p class="hint">Add a pair above to start.</p>'}
  <p class="hint">Pop counts are BuilderLab's community estimates via 2K Film Room. The optimiser values a reaction by how much of a game it spends boosted, so fuses that pop fast are preferred.</p>`;
 }
+function pops() {
+ const p = plan, live = p.pairs.filter(pr => pr && pr.f >= 0);
+ if (!live.length) return `${warnings()}<section class="card"><h2>Pop counter</h2><p class="hint">This loadout has no synergy pairs yet. Add pairs on the Synergy tab, then count pops here during a game.</p></section>`;
+ const rows = live.map(pr => {
+  const f = pr.f, t = pr.t, need = Math.max(1, p.c.pops[f]), n = pc[B[f].n] || 0, on = n >= need, pct = Math.min(100, Math.round(n / need * 100));
+  return `<section class="card popc${on ? ' on' : ''}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3>${bname(f)}</h3><span class="num" style="font-size:40px">${n}<small style="font-size:20px;color:var(--mut)"> / ${need}</small></span></div>
+  <div class="bar" style="margin:8px 0 10px;height:14px;border-radius:7px"><i style="width:${pct}%;background:${on ? 'var(--t' + (t >= 0 ? p.end[t] : 3) + ')' : 'var(--or)'}"></i></div>
+  <p class="why">${t >= 0 ? (on ? `<b>${bname(t)} is boosted:</b> ${tc(p.equip[t])} → ${tc(p.end[t])} for the rest of the game.` : `${bname(t)} goes ${tc(p.equip[t])} → ${tc(p.end[t])} after ${need - n} more pop${need - n === 1 ? '' : 's'}.`) : 'No reaction badge in this pair.'}</p>
+  <div class="btns"><button class="btn" type="button" data-pop="${f}" style="flex:1;min-height:64px;font-size:28px">+1 pop</button><button class="btn ghost" type="button" data-unpop="${f}" aria-label="Take one pop off ${bname(f)}">−1</button></div></section>`;
+ }).join('');
+ return `${warnings()}<section class="card" style="margin-bottom:14px"><h2>Pop counter</h2><p class="hint">Tap +1 each time a fuse badge pops during a ${E.MODES[S.mode]} game. Targets are the community pop counts for ${E.MODES[S.mode]}, so the real number can differ. Counts are kept if you close the app.</p>
+ <div class="btns"><button class="btn ghost" type="button" data-act="newgame">New game (reset counts)</button></div></section>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">${rows}</div>`;
+}
 function pairSelects(k, pr, elig) {
  const f = pr ? pr.f : -1, t = pr ? pr.t : -1;
  const used = new Set(plan.pairs.flatMap((p, j) => p && j !== k ? [p.f, p.t] : []));
@@ -219,9 +237,9 @@ function build() {
  ${S.custom ? '' : '<div class="btns"><button class="btn ghost" type="button" data-act="resetbud">Reset to template</button></div>'}</section>
  <section class="card"><h2>Your builds</h2>
  <div class="flds"><label class="fld">Name<input id="svname" type="text" value="${esc(buildName())}" maxlength="40"></label></div>
- <div class="btns"><button class="btn" type="button" data-act="save">Save this build</button><button class="btn ghost" type="button" data-act="share">Copy share code</button></div>
+ <div class="btns"><button class="btn" type="button" data-act="save">Save this build</button><button class="btn ghost" type="button" data-act="share">Copy share link</button></div>
  ${saves || '<p class="hint">Saved builds stay in this browser.</p>'}
- <label class="fld" style="margin-top:10px">Paste a share code<textarea id="code" placeholder="Paste a Badge IQ code here"></textarea></label>
+ <label class="fld" style="margin-top:10px">Paste a share link or code<textarea id="code" placeholder="Paste a Badge IQ link or code here"></textarea></label>
  <div class="btns"><button class="btn ghost" type="button" data-act="import">Load code</button></div></section></div>
  <section class="card" style="margin-top:14px"><h2>Pick a build</h2>
  <div class="filters" style="margin-top:10px"><input class="search" id="gq" type="search" placeholder="Search GOAT builds" value="${esc(gq)}" aria-label="Search GOAT builds"><button class="btn ${S.custom ? '' : 'ghost'}" type="button" data-act="custom">Custom build</button></div>
@@ -232,7 +250,7 @@ function build() {
 
 // ---------- render ----------
 const CUSTOM_NOTE = `<div class="card" style="border:2px solid var(--t3);margin-bottom:14px"><b style="color:var(--t3)">Custom build: you enter the numbers.</b> Badge IQ only knows the real ratings, cap steps and badge budgets for the 29 GOAT builds. For a custom build, copy your height, every attribute rating, your badge slots and tokens, and your cap breaker steps from your MyPLAYER screen in the game (Build &amp; budget and Cap breakers tabs). The app can't check the game's builder limits, so ratings your build can't actually reach will give wrong advice.</div>`;
-const VIEWS = { loadout, synergy, caps, modes, badges, build };
+const VIEWS = { loadout, synergy, pops, caps, modes, badges, build };
 function welcome() {
  const list = G.map((x, i) => [x, i]).filter(([x]) => (ppos === 'All' || x.pos === ppos) && (x.name + ' ' + x.nick).toLowerCase().includes(pq.toLowerCase()));
  return `<section class="card"><h2>Pick a build to start</h2><p class="hint" style="font-size:16px">Choose one of the 29 GOAT builds, or make a custom build from your own ratings. You can switch any time by tapping the build card at the top.</p>
@@ -258,11 +276,24 @@ function loadoutText() {
  s += '\nPairs:\n' + p.pairs.filter(Boolean).map(pr => `- ${B[pr.f].n} → ${pr.t >= 0 ? B[pr.t].n : 'none'} (+${pr.b})`).join('\n');
  return s + '\n\nMade with Badge IQ 27';
 }
-function shareCode() { const { saves, tab, ...rest } = S; return 'BIQ1.' + btoa(unescape(encodeURIComponent(JSON.stringify(rest)))); }
+function shareCode() { const { saves, tab, ...rest } = S; return 'BIQ1.' + btoa(unescape(encodeURIComponent(JSON.stringify(rest)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function shareLink() { return SITE + '#b=' + shareCode(); }
+function readCode(v) {
+ v = String(v || '').trim(); const h = v.indexOf('#b='); if (h >= 0) v = v.slice(h + 3);
+ if (!v.startsWith('BIQ1.')) throw 0;
+ let b = v.slice(5).replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+ const st = JSON.parse(decodeURIComponent(escape(atob(b)))); if (st.v !== 1 || !Array.isArray(st.r) || !Array.isArray(st.slots)) throw 0;
+ if (!st.custom && !G[st.g]) throw 0; return st;
+}
+function reportLink() {
+ const body = `What's wrong (badge, build or number, and what the game shows instead):\n\n\nBuild: ${S.chosen ? buildName() : 'none'} · ${E.MODES[S.mode]} · ${E.STYLES[S.style][0]}\nBadge IQ ${VERSION}`;
+ return `${REPO}/issues/new?labels=data&title=${encodeURIComponent('Wrong data: ')}&body=${encodeURIComponent(body)}`;
+}
 
 document.addEventListener('click', e => {
  const t = e.target.closest('button'); if (!t) return;
  const d = t.dataset;
+ if (d.pop || d.unpop) { const k = B[+(d.pop || d.unpop)].n; pc[k] = Math.max(0, (pc[k] || 0) + (d.pop ? 1 : -1)); savePc(); render(); return; }
  if (t.id === 'pickbtn') { pickOpen = !pickOpen; render(); if (pickOpen) $('pq').focus(); return; }
  if (d.ppos) { ppos = d.ppos; render(); return; }
  if (d.act === 'closepick') { pickOpen = false; render(); $('pickbtn').focus(); return; }
@@ -288,8 +319,9 @@ document.addEventListener('click', e => {
  if (a === 'resetbud') commit(() => { S.slots = G[S.g].slots.slice(); S.tokens = G[S.g].tokens.slice(); });
  if (a === 'custom') commit(() => { pickOpen = false; S = { ...blankCustom(S), saves: S.saves }; S.tab = 'build'; toast('Custom build: enter your attributes and budget from the game'); });
  if (a === 'save') commit(() => { const label = ($('svname').value || buildName()).trim(); if (S.custom) S.name = label; const { saves, ...rest } = S; S.saves = [{ label, when: 'Saved ' + new Date().toLocaleString(), state: JSON.stringify(rest) }, ...(S.saves || []).filter(x => x.label !== label)].slice(0, 20); toast('Saved'); });
- if (a === 'share') copyText(shareCode(), 'Share code copied');
- if (a === 'import') { const v = ($('code').value || '').trim(); try { if (!v.startsWith('BIQ1.')) throw 0; const st = JSON.parse(decodeURIComponent(escape(atob(v.slice(5))))); if (st.v !== 1 || !Array.isArray(st.r)) throw 0; commit(() => { S = { ...st, saves: S.saves, tab: 'loadout' }; }); toast('Build loaded'); } catch (err) { toast("That code didn't work"); } }
+ if (a === 'share') copyText(shareLink(), 'Share link copied: anyone who opens it gets this exact build');
+ if (a === 'newgame') { pc = {}; savePc(); render(); toast('Pop counts reset'); }
+ if (a === 'import') { try { const st = readCode($('code').value); commit(() => { S = { ...st, saves: S.saves, tab: 'loadout' }; }); toast('Build loaded'); } catch (err) { toast("That code didn't work"); } }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && pickOpen) { pickOpen = false; render(); $('pickbtn').focus(); } });
 $('undo').addEventListener('click', () => { if (!hist.length) return; const saves = S.saves; S = JSON.parse(hist.pop()); S.saves = saves; cache = {}; render(); });
@@ -317,6 +349,8 @@ document.addEventListener('input', e => {
  if (e.target.id === 'pq') { pq = e.target.value; render(); }
 });
 addEventListener('claude:export', e => e.detail.setRows?.('#view', B.map((b, i) => ({ Badge: b.n, Category: C[b.c], Tier: plan ? T[plan.equip[i]] : '', Role: plan ? ({ F: 'Fuse', R: 'Reaction' })[plan.role[i]] || '' : '' }))));
-(() => { let app = ''; try { app = window.BadgeIQApp ? window.BadgeIQApp.version() : ''; } catch (e) { } const p = document.createElement('p'); p.id = 'ver'; p.textContent = `Badge IQ 27 · version ${VERSION} (${RELEASED})${app ? ' · Android app ' + app : ''}`; $('foot').appendChild(p); })();
+(() => { let app = ''; try { app = window.BadgeIQApp ? window.BadgeIQApp.version() : ''; } catch (e) { } const p = document.createElement('p'); p.id = 'ver'; p.innerHTML = `Badge IQ 27 · version ${VERSION} (${RELEASED})${app ? ' · Android app ' + esc(app) : ''} · <a id="report" href="${REPO}/issues/new" target="_blank" rel="noopener">Report wrong data or a bug</a> · <a href="${REPO}" target="_blank" rel="noopener">Source code (MIT)</a>`; $('foot').appendChild(p); })();
+document.addEventListener('click', e => { const a = e.target.closest('#report'); if (a) a.href = reportLink(); }, true);
+if (/^#b=/.test(location.hash)) { try { const st = readCode(location.hash); hist.push(JSON.stringify(S)); S = { ...st, saves: S.saves, tab: 'loadout', chosen: true }; setTimeout(() => toast('Shared build loaded. Tap undo to go back.'), 300); } catch (e) { setTimeout(() => toast("That share link didn't work"), 300); } try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
 render();
 }

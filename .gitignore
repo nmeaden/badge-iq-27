@@ -1,3 +1,5 @@
 android/build/
 android/assets/
 *.jks
+*.pem
+node_modules/

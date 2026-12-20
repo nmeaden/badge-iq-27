@@ -1,0 +1,67 @@
+// Badge IQ checks. Run: node tests/run.mjs   (no dependencies)
+// 1. data sanity  2. tier engine vs 2KMyPLAYER's GOAT badge lists  3. optimiser respects budgets and rules
+import { readFileSync } from 'node:fs';
+const root = new URL('..', import.meta.url);
+const D = JSON.parse(readFileSync(new URL('src/data.json', root)));
+const ENGINE = new Function(readFileSync(new URL('src/engine.js', root), 'utf8') + ';return ENGINE')();
+const E = ENGINE(D), B = D.badges;
+let fails = 0, checks = 0;
+const ok = (cond, msg) => { checks++; if (!cond) { fails++; if (fails <= 40) console.log('FAIL', msg); } };
+
+// 1. data
+ok(D.attrs.length === 21 && D.cats.length === 6, 'attrs/cats shape');
+ok(B.length >= 50, 'badge count ' + B.length);
+const names = new Set();
+for (const b of B) {
+  ok(!names.has(b.n), 'duplicate badge ' + b.n); names.add(b.n);
+  ok(Number.isInteger(b.c) && b.c >= 0 && b.c < 6, b.n + ' category');
+  ok(b.cost.length === 5 && b.cost.every((x, k) => k === 0 || x >= b.cost[k - 1]), b.n + ' token costs rise with tier');
+  ok(b.req.length > 0 && b.req.every(q => q.length === 5 && q[0] >= 0 && q[0] < 21), b.n + ' requirements');
+  ok(b.cap.length === 20 && b.lo <= b.hi, b.n + ' height caps/range');
+  ok(b.pops.length === 5 && b.pops.every(x => x >= 0), b.n + ' pops');
+  ok(b.to.every(j => j >= 0 && j < B.length && j !== B.indexOf(b)), b.n + ' reaction links');
+}
+ok(D.goats.length >= 29, 'goat count');
+for (const g of D.goats) {
+  ok(g.r.length === 21 && g.steps.length === 21 && g.slots.length === 6 && g.tokens.length === 6, g.name + ' shape');
+  ok(g.r.every(x => x >= 25 && x <= 99), g.name + ' ratings 25-99');
+}
+
+// 2. tier engine
+const exp = JSON.parse(readFileSync(new URL('tests/goat_tiers.json', root))).builds;
+let tiers = 0, bad = 0;
+for (const g of D.goats) {
+  const want = exp[g.name]; ok(!!want, 'expected tiers for ' + g.name); if (!want) continue;
+  B.forEach(b => { tiers++; const got = E.tierOf(b, g.r, g.h), w = want[b.n] ?? 0; if (got !== w) { bad++; ok(false, `${g.name} ${b.n}: engine ${got}, 2KMyPLAYER ${w}`); } });
+}
+console.log(`tier engine: ${tiers - bad}/${tiers} badge tiers match`);
+
+// 3. optimiser
+const z = n => Array(n).fill(0);
+let runs = 0;
+D.goats.forEach((g, gi) => {
+  for (let mode = 0; mode < 4; mode++) {
+    const style = (gi + mode * 5) % E.STYLES.length;
+    const st = { style, style2: mode === 2 ? (style + 3) % E.STYLES.length : -1, mode, quality: mode === 3, h: g.h, r: g.r.slice(), steps: g.steps, done: z(21), plan: z(21),
+      slots: g.slots, tokens: g.tokens, bonusS: 8, bonusT: 8, p1: 6, p2: mode === 1 ? 2 : 0, pins: {}, pairs: [] };
+    const tag = `${g.name} ${E.MODES[mode]} ${E.STYLES[style][0]}`;
+    let o; try { o = E.optimise(st); } catch (e) { ok(false, tag + ' threw ' + e.message); continue; }
+    runs++;
+    for (let c = 0; c < 6; c++) {
+      ok(o.spend[0][c] <= o.total[0][c], `${tag}: ${D.cats[c]} slots ${o.spend[0][c]}/${o.total[0][c]}`);
+      ok(o.spend[1][c] <= o.total[1][c], `${tag}: ${D.cats[c]} tokens ${o.spend[1][c]}/${o.total[1][c]}`);
+    }
+    ok(o.total[0].reduce((a, b) => a + b) - g.slots.reduce((a, b) => a + b) <= 8, tag + ': bonus slots used at most once');
+    B.forEach((b, i) => ok(o.equip[i] <= o.c.m[i], `${tag}: ${b.n} above the tier the build unlocks`));
+    const used = new Set();
+    for (const p of o.pairs) if (p) {
+      ok(!used.has(p.f) && (p.t < 0 || !used.has(p.t)), tag + ': badge used in two pairs'); used.add(p.f); if (p.t >= 0) used.add(p.t);
+      ok(p.t < 0 || B[p.f].to.includes(p.t), `${tag}: ${B[p.f].n} -> ${B[p.t]?.n} is not a real pairing`);
+      ok(p.t < 0 || (g.h >= B[p.t].lo && g.h <= B[p.t].hi), `${tag}: reaction outside its height range`);
+    }
+    const same = E.optimise(st); ok(same.score === o.score, tag + ': same input gives same answer');
+  }
+});
+console.log(`optimiser: ${runs} builds x modes x styles checked`);
+console.log(fails ? `${fails} of ${checks} checks FAILED` : `all ${checks} checks passed`);
+process.exit(fails ? 1 : 0);

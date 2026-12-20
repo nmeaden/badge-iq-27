@@ -1,0 +1,24 @@
+name: Tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Data and engine checks
+        run: node tests/run.mjs
+      - name: index.html is up to date with src/
+        run: |
+          cp index.html /tmp/committed.html
+          python3 tools/build.py
+          cmp index.html /tmp/committed.html
+      - name: Browser smoke test
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+          node tests/ui.cjs

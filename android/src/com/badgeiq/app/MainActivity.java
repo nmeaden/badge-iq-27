@@ -10,7 +10,12 @@ import android.os.Bundle;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.Toast;
+import android.util.Base64;
 import org.json.JSONObject;
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -24,6 +29,9 @@ import java.net.URL;
 public class MainActivity extends Activity {
     static final String BASE = "https://badgeiq.app/";
     static final String SITE = "https://nmeaden.github.io/badge-iq-27/";
+    // Public half of the page-signing key. Updates are only used if index.html.sig verifies against it,
+    // so a changed or tampered page on the website can't reach installed apps.
+    static final String PAGE_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEX46iZBR0InrNeSGpQiVPTo62GFpiSJ69gaFjjG5btx8acEBykqC4bsUbjKnp+MaimtnlnZ3mBvUiOTx8m79SFA==";
     private WebView web;
     private File cached;
 
@@ -57,7 +65,10 @@ public class MainActivity extends Activity {
     private void checkForUpdates() {
         // 1. newest planner page
         try {
-            String fresh = download(SITE + "index.html?t=" + System.currentTimeMillis());
+            long t = System.currentTimeMillis();
+            byte[] bytes = downloadBytes(SITE + "index.html?t=" + t);
+            byte[] sig = downloadBytes(SITE + "index.html.sig?t=" + t);
+            String fresh = bytes != null && sig != null && verified(bytes, sig) ? new String(bytes, "UTF-8") : null;
             if (fresh != null && fresh.contains("<title>Badge IQ 27") && fresh.contains("ENGINE")) {
                 String old = cached.exists() ? readStream(fileIn(cached)) : readStream(assetIn("index.html"));
                 if (!fresh.equals(old)) {
@@ -88,6 +99,40 @@ public class MainActivity extends Activity {
                     .show());
             }
         } catch (Exception e) { }
+    }
+
+    static boolean verified(byte[] data, byte[] sigB64) {
+        try {
+            PublicKey key = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(Base64.decode(PAGE_KEY, Base64.DEFAULT)));
+            Signature v = Signature.getInstance("SHA256withECDSA");
+            v.initVerify(key);
+            v.update(data);
+            return v.verify(Base64.decode(new String(sigB64, "UTF-8").trim(), Base64.DEFAULT));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private byte[] downloadBytes(String url) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(6000);
+            c.setReadTimeout(10000);
+            c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return null;
+            try (InputStream i = c.getInputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = i.read(buf)) > 0) out.write(buf, 0, n);
+                return out.toByteArray();
+            }
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
     }
 
     private String download(String url) {

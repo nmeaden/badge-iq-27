@@ -2,6 +2,13 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 1.3 (20 Dec 2026)
+- **Pop counter tab.** Tap +1 each time a fuse badge pops in a game and see when its reaction badge is boosted. Counts survive closing the app; "New game" resets them.
+- **Share links.** "Copy share link" gives a normal link that opens the exact build for anyone. Old share codes still load.
+- **Report a problem.** A link at the bottom opens a GitHub issue with your version and build filled in.
+- **Signed updates (Android app 1.3).** The app only accepts a downloaded planner update if it carries Badge IQ's signature, so a tampered page can't reach installed phones.
+- **For developers.** MIT licence, automated tests (`tests/`), a data refresh script that re-pulls nba2klab and 2KMyPLAYER and lists what changed after a patch (`tools/refresh_data.py`), and a build script (`tools/build.py`).
+
 ## 1.2.1 (20 December 2026)
 - Custom builds now show a clear notice that you have to enter your own attributes, height, badge budget and cap steps from the game, since the app can't check the builder's limits.
 
