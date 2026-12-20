@@ -487,7 +487,7 @@ function fromGoat(gi, keep = {}) {
  const g = G[gi];
  return { v: 1, g: gi, custom: false, mode: keep.mode ?? 0, style: keep.style ?? 0, style2: keep.style2 ?? -1, quality: keep.quality ?? false,
   h: g.h, r: g.r.slice(), steps: g.steps.map(s => s.slice()), done: z(21), plan: z(21), slots: g.slots.slice(), tokens: g.tokens.slice(),
-  bonusS: keep.bonusS ?? 0, bonusT: keep.bonusT ?? 0, p1: keep.p1 ?? 4, p2: keep.p2 ?? 0, pins: {}, pairs: [], capN: keep.capN ?? 5, tab: keep.tab || 'loadout', capMode: 'plan', saves: keep.saves || [] };
+  bonusS: keep.bonusS ?? 0, bonusT: keep.bonusT ?? 0, p1: keep.p1 ?? 4, p2: keep.p2 ?? 0, pins: {}, pairs: [], capN: keep.capN ?? 5, tab: keep.tab || 'loadout', capMode: 'plan', saves: keep.saves || [], chosen: true };
 }
 const styleFor = p => ({ PG: 0, SG: 0, SF: 5, PF: 9, C: 7 })[p];
 function blankCustom(keep) {
@@ -498,7 +498,7 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 const hot = window.claude?.hot;
 if (hot?.data?.S) S = hot.data.S;
-if (!S || S.v !== 1) { const i = G.findIndex(g => g.name.startsWith('Shai')); S = fromGoat(i); S.style = 0; }
+if (!S || S.v !== 1 || S.chosen === undefined) { const saves = S?.saves || []; S = { ...fromGoat(G.findIndex(g => g.name.startsWith('Shai'))), saves, chosen: false }; }
 const hist = [];
 let plan = null, cache = {};
 let bq = '', bcat = -1, bstat = 'unlocked', gq = '', pickOpen = false, pq = '', ppos = 'All';
@@ -525,6 +525,10 @@ function compute() { plan = E.optimise(S); return plan; }
 
 // ---------- header ----------
 function header() {
+ const off = !S.chosen;
+ document.querySelector('.ctrls').style.display = off ? 'none' : '';
+ $('tabs').style.display = off ? 'none' : '';
+ if (off) { $('who').innerHTML = `<div class="pickbtn" style="cursor:default"><span class="pos">?</span><span><b>No build yet</b><small>Pick a GOAT build or make your own below</small></span></div>`; $('picker').hidden = true; return; }
  const g = S.custom ? null : G[S.g];
  const rr = E.ratings(S), avg = GROUPS.map(g => Math.round(g.reduce((a, i) => a + rr[i], 0) / g.length));
  const ends = plan ? plan.end : [], cnt = t => ends.filter(x => x === t).length;
@@ -699,7 +703,16 @@ function build() {
 
 // ---------- render ----------
 const VIEWS = { loadout, synergy, caps, modes, badges, build };
+function welcome() {
+ const list = G.map((x, i) => [x, i]).filter(([x]) => (ppos === 'All' || x.pos === ppos) && (x.name + ' ' + x.nick).toLowerCase().includes(pq.toLowerCase()));
+ return `<section class="card"><h2>Pick a build to start</h2><p class="hint" style="font-size:16px">Choose one of the 29 GOAT builds, or make a custom build from your own ratings. You can switch any time by tapping the build card at the top.</p>
+ <div class="filters" style="margin-top:12px"><div class="seg pos" role="group" aria-label="Position">${['All', ...POS].map(p => `<button type="button" data-ppos="${p}" aria-pressed="${ppos === p}">${p}</button>`).join('')}</div>
+ <input class="search" id="pq" type="search" placeholder="Search GOAT builds" value="${esc(pq)}" aria-label="Search GOAT builds">
+ <button class="btn" type="button" data-act="custom">Custom build</button></div>
+ <div class="goats">${list.map(([x, i]) => `<button type="button" class="goat" data-goat="${i}"><b>${esc(x.name)}</b><small>${x.pos} · "${esc(x.nick)}" · ${E.ft(x.h)} · Season ${x.season}</small></button>`).join('') || '<p class="hint">No builds match.</p>'}</div></section>`;
+}
 function render() {
+ if (!S.chosen) { const f = document.activeElement?.id; header(); $('view').innerHTML = welcome(); if (f === 'pq') { const el = $('pq'); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); } save(); return; }
  const y = scrollY, f = document.activeElement?.id;
  compute(); header();
  $('view').innerHTML = VIEWS[S.tab]();
