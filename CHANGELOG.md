@@ -2,6 +2,10 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 2.0 (20 Dec 2026)
+- **How it works.** A new section in the Section menu explains every part of Badge IQ: getting started, the setup questions, playstyle and role, specializations, loadout, pins and Never, synergy pairs, pop counter, cap breakers, mode compare, all badges, build and budget, languages and updates, and where the data comes from. It has a search box.
+- **How this works buttons.** Every screen (and every setup step) has a button that opens the guide straight at its topic. Close it to carry on where you were.
+
 ## 1.9 (20 Dec 2026)
 - **Your role on the court.** A new setup step after "How you play" asks how you play each area: rebounding (offensive boards, defensive boards, or both), defense (on the ball, inside and rim, or both), finishing (dunks, layups and floaters, post moves), shooting (catch and shoot, off the dribble, quick no-dip release, deep range) and playmaking (ball handler, passer, off the ball). Each area also has "Not much". Badge IQ favours the badges for what you pick and goes easy on the rest. "Fill in typical" suggests answers for the build's position, and any area left blank goes by your playstyle. Suggested by a tester.
 

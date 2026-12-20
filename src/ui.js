@@ -4,11 +4,11 @@ const E = ENGINE(D), B = D.badges, A = D.attrs, C = D.cats, G = D.goats;
 const T = ['Off', 'Bronze', 'Silver', 'Gold', 'Hall of Fame', 'Legend'], TS = ['Off', 'B', 'S', 'G', 'H', 'L'];
 const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const GROUPS = [[0, 1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13, 14], [15, 16], [17, 18, 19, 20]];
-const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every category, for the slots and tokens you have'], ['synergy', 'Synergy', 'Which fuse and reaction badges to pair, and what each pair boosts'], ['pops', 'Pop counter', 'Tap to count fuse pops during a game and see when reactions kick in'], ['caps', 'Cap breakers', 'Which cap breakers to use next, and the ones you\'ve already applied'], ['modes', 'Mode compare', 'How your best loadout changes between Rec, 3v3, 2v2 and 1v1'], ['badges', 'All badges', 'Every badge with its requirements, costs, height limits and pop counts'], ['build', 'Build & budget', 'Edit your attributes and height, badge slots and tokens, and save, share or switch builds']];
+const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every category, for the slots and tokens you have'], ['synergy', 'Synergy', 'Which fuse and reaction badges to pair, and what each pair boosts'], ['pops', 'Pop counter', 'Tap to count fuse pops during a game and see when reactions kick in'], ['caps', 'Cap breakers', 'Which cap breakers to use next, and the ones you\'ve already applied'], ['modes', 'Mode compare', 'How your best loadout changes between Rec, 3v3, 2v2 and 1v1'], ['badges', 'All badges', 'Every badge with its requirements, costs, height limits and pop counts'], ['build', 'Build & budget', 'Edit your attributes and height, badge slots and tokens, and save, share or switch builds'], ['help', 'How it works', 'What every section, setting and button does, and where the data comes from']];
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '1.9', RELEASED = '20 Dec 2026';
+const VERSION = '2.0', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -251,9 +251,103 @@ function build() {
  ${goats}</section>`;
 }
 
+// ---------- How it works (guide + ? buttons) ----------
+// Each topic: [id, title, items]; an item is a paragraph, or [lead, text] for a bullet with a bold lead.
+const HELP = [
+ ['start', 'Getting started', [
+  'Badge IQ works out the best badge loadout for a 2K27 build: which badges to equip and at what tier, which synergy pairs to run, and where to spend cap breakers.',
+  ['Pick a build.', 'Choose one of the GOAT builds, or make a custom build from your own ratings.'],
+  ['Answer the setup questions.', 'They take about a minute. Each one changes what Badge IQ picks, and you can skip any of them.'],
+  ['Read your loadout.', 'Everything is worked out again straight away when you change anything.'],
+  ['Switch builds any time.', 'Tap the player card at the top. The Section menu under it moves between the parts of the planner.']]],
+ ['setup', 'The setup questions', [
+  'Picking a build opens a few questions. You can go back, skip the rest, or answer them all again later from Build & budget.',
+  ['How you play.', 'Your game mode and playstyle. Mode changes pop counts and team badges. Playstyle decides which badges matter most, and you can mix in a second style.'],
+  ['Your role.', 'How you play each area: rebounding, defense, finishing, shooting and playmaking.'],
+  ['Specialization.', 'Your build specialization and highest goal completed. Its rewards are counted for you.'],
+  ['Cap breakers.', 'How many unused cap breakers you have, and which ones you have already applied. Custom builds skip this.'],
+  ['Synergy slots.', 'How many +1 and +2 synergy slots you have unlocked.'],
+  ['Bonus badges.', 'Bonus badge slots and tokens from rewards, which can go in any category.']]],
+ ['role', 'Playstyle and role', [
+  'Every badge gets a score for how useful it is to you. Your playstyle sets the starting scores, and a second style blends in at about a third.',
+  'Role answers fine-tune them. Badges for the options you pick in an area are raised, the other options in that area are lowered, and Not much lowers the whole area. An area left blank goes by your playstyle.',
+  'Fill in typical gives sensible answers for the build\'s position. Change any you don\'t agree with.',
+  'Mode also counts: passing, off-ball and help defense badges are worth less in 2v2 and very little in 1v1.']],
+ ['spec', 'Specializations', [
+  'Every specialization gives the same badge rewards. Goals 1 to 6 give skill boosts and gear only.',
+  ['Goal 7.', '1 bonus badge slot and 4 bonus tokens.'],
+  ['Goal 8.', '1 bonus badge slot and 5 bonus tokens.'],
+  ['Goal 9.', '2 cap breakers that can only raise that discipline\'s ratings or Free Throw.'],
+  ['Goal 10.', 'A +2 synergy slot whose fuse badge must come from that discipline.'],
+  'Your badge screen already counts the bonus slots and tokens, so Badge IQ never adds them twice. Rewards come from nba2klab\'s specializations page.']],
+ ['loadout', 'Loadout', [
+  'Your best badges in each category for the slots and tokens you have. Every badge uses one slot, and its tier costs tokens. Fuse badges cost no tokens.',
+  ['Tier colours.', 'Bronze, Silver, Gold, Hall of Fame and Legend are always shown in their badge colours.'],
+  ['Bars.', 'The top bar is slots used and the bottom bar is tokens used. Blue is bonus slots and tokens placed in that category.'],
+  ['More badges or Fewer, higher tiers.', 'Choose whether to spread tokens across more badges or put them into fewer badges at higher tiers.'],
+  ['Unlocked but benched.', 'Badges your ratings unlock that didn\'t make the cut.'],
+  ['Copy loadout.', 'Copies the loadout as text to paste anywhere.']]],
+ ['pins', 'Pins and Never', [
+  'Every badge row has a menu on the right. Pick a tier to pin the badge at that tier, or Never to keep it out. Everything else is picked again around your choice.',
+  'Pins show as tags on the badge. Clear pins on the Loadout puts everything back to automatic.']],
+ ['synergy', 'Synergy pairs', [
+  'Each synergy slot holds a pair. The fuse badge is boosted by +1 or +2 tiers all game and costs no tokens. The reaction badge gets the same boost once the fuse has popped enough times in a game.',
+  'Badge IQ picks the pairs that add the most, preferring fuses that pop quickly in your mode. Choose your own fuse or reaction in the menus under each pair, or set them back to Auto.',
+  'Pop counts are community estimates for each mode, so real games can differ.']],
+ ['pops', 'Pop counter', [
+  'Use it during a game. Tap +1 each time a fuse badge pops, and it tells you when the reaction badge is boosted. Counts are kept if you close the app. Tap New game to reset.']],
+ ['caps', 'Cap breakers', [
+  'Cap breakers raise an attribute past the build\'s limit, one step at a time. Each step on this screen is one cap breaker.',
+  ['What to buy next.', 'Enter how many unused cap breakers you have, and Badge IQ suggests where they add the most to the whole loadout. Add these to my plan marks them as planned.'],
+  ['Planned and applied.', 'Blue steps are planned and white steps are already applied in the game. Choose which one tapping a step sets.'],
+  ['Specialization cap breakers.', 'These are planned first, only on that discipline or Free Throw.'],
+  ['Custom builds.', 'Use Edit to type the steps from your game\'s cap screen.']]],
+ ['modes', 'Mode compare', [
+  'The same build, playstyle and budget, worked out again for Rec, 3v3, 2v2 and 1v1. It shows which badges and pairs change between modes.']],
+ ['badges', 'All badges', [
+  'Every badge with its description, the ratings needed for each tier, token costs, height limits, pairings and pop counts. Filter by category or status, or search by name. The next tier line tells you which rating to raise.']],
+ ['build', 'Build & budget', [
+  ['Attributes and height.', 'Ratings before cap breakers. Changing a GOAT build makes a what-if version. Custom builds need every rating typed in.'],
+  ['Budget.', 'Badge slots and tokens per category from your badge screen, plus bonus slots and tokens.'],
+  ['Your builds.', 'Save builds in this browser, or copy a share link that opens the exact same build for anyone.'],
+  ['Pick a build.', 'Switch to another GOAT build or start a custom one.']]],
+ ['app', 'Languages, undo and updates', [
+  ['Language.', 'Tap the flag at the top. Badge names stay in English so they match the game and guides.'],
+  ['Undo.', 'Undoes your last change.'],
+  ['Updates.', 'The Android app and the home screen web app update themselves. Android offers a new app download when one is out.'],
+  ['Wrong data?', 'Use Report wrong data or a bug at the bottom of the page.']]],
+ ['data', 'Where the data comes from', [
+  'Badge requirements, token costs, height limits, pairings, GOAT ratings and cap steps come from nba2klab. GOAT slot and token budgets come from 2KMyPLAYER. Pop counts are the BuilderLab community chart via 2K Film Room.',
+  'Patches can change any of it, so check the game if something looks off. Badge IQ is an independent fan tool and isn\'t affiliated with 2K.']]
+];
+const HELP_FOR = { loadout: 'loadout', synergy: 'synergy', pops: 'pops', caps: 'caps', modes: 'modes', badges: 'badges', build: 'build' };
+const SETUP_HELP = [null, 'setup', 'role', 'spec', 'caps', 'synergy', 'setup'];
+let helpSheet = null, hq = '';
+const helpBtn = id => `<button type="button" class="helpq" data-help="${id}"><span aria-hidden="true">?</span> How this works</button>`;
+function guide(open) {
+ const q = hq.trim().toLowerCase();
+ return `<div class="filters" style="margin:10px 0 14px"><input class="search" id="hq" type="search" placeholder="Search the guide" value="${esc(hq)}" aria-label="Search the guide"></div>
+ <div class="guide">${HELP.map(([id, title, items]) => `<details class="card" id="help-${id}"${open === id || q ? ' open' : ''}><summary><b>${title}</b></summary>${items.map(it => Array.isArray(it) ? `<p class="gl"><b>${it[0]}</b> <span>${it[1]}</span></p>` : `<p>${it}</p>`).join('')}</details>`).join('')}</div><p class="hint" id="hnone" hidden>Nothing in the guide matches that.</p>`;
+}
+function filterGuide() {
+ const q = hq.trim().toLowerCase(); let n = 0;
+ document.querySelectorAll('.guide details').forEach(d => { const hit = !q || d.textContent.toLowerCase().includes(q); d.hidden = !hit; if (hit) n++; if (q) d.open = hit; });
+ const h = $('hnone'); if (h) h.hidden = n > 0;
+}
+function help() { return `<section class="card" style="margin-bottom:14px"><h2>How it works</h2><p class="hint">What every part of Badge IQ does and what you can change. Tap a topic to open it. The How this works button on each screen jumps straight to its topic.</p></section>${guide(null)}`; }
+function openHelp(id) {
+ helpSheet?.remove(); hq = '';
+ const o = document.createElement('div'); o.className = 'helpsheet'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'How it works');
+ o.innerHTML = `<div class="wrap"><div class="hshead"><h2>How it works</h2><button type="button" class="btn" data-act="helpclose">Close</button></div>${guide(id)}</div>`;
+ document.body.appendChild(o); helpSheet = o; document.body.style.overflow = 'hidden';
+ const t = o.querySelector('#help-' + id); if (t) setTimeout(() => t.scrollIntoView({ block: 'start' }), 30);
+ o.querySelector('[data-act="helpclose"]').focus({ preventScroll: true });
+}
+function closeHelp() { helpSheet?.remove(); helpSheet = null; document.body.style.overflow = ''; }
+
 // ---------- render ----------
 const CUSTOM_NOTE = `<div class="card" style="border:2px solid var(--t3);margin-bottom:14px"><b style="color:var(--t3)">Custom build: you enter the numbers.</b> Badge IQ only knows the real ratings, cap steps and badge budgets for the 29 GOAT builds. For a custom build, copy your height, every attribute rating, your badge slots and tokens, and your cap breaker steps from your MyPLAYER screen in the game (Build &amp; budget and Cap breakers tabs). The app can't check the game's builder limits, so ratings your build can't actually reach will give wrong advice.</div>`;
-const VIEWS = { loadout, synergy, pops, caps, modes, badges, build };
+const VIEWS = { loadout, synergy, pops, caps, modes, badges, build, help };
 function welcome() {
  const list = G.map((x, i) => [x, i]).filter(([x]) => (ppos === 'All' || x.pos === ppos) && (x.name + ' ' + x.nick).toLowerCase().includes(pq.toLowerCase()));
  return `<section class="card"><h2>Pick a build to start</h2><p class="hint" style="font-size:16px">Choose one of the 29 GOAT builds, or make a custom build from your own ratings. You can switch any time by tapping the build card at the top.</p>
@@ -353,7 +447,7 @@ function setup() {
   body = `<h2>Any bonus badge slots or tokens?</h2><p class="hint">Bonus slots and tokens come from rewards and can go in any category. Check the dashed badge slots and the bonus token count on your badge screen. Badge IQ puts them wherever they help most.${specS() ? ` <span>Your ${C[S.spec]} specialization gives ${specS()} slot${specS() > 1 ? 's' : ''} and ${specT()} tokens of these.</span>` : ''}</p>
   <div class="flds" style="grid-template-columns:1fr;max-width:560px"><div class="fld">Bonus badge slots${segNum('data-sbs', 0, 10, S.bonusS)}</div><div class="fld">Bonus tokens${segNum('data-sbt', 0, 20, S.bonusT)}</div></div>`;
  }
- return `<section class="card setup"><div class="dots">${dots}</div><p class="why" style="margin:6px 0 2px">Setting up <b>${esc(buildName())}</b></p>${body}
+ return `<section class="card setup"><div class="helpbar" style="margin:0 0 8px">${helpBtn(SETUP_HELP[st] || 'setup')}</div><div class="dots">${dots}</div><p class="why" style="margin:6px 0 2px">Setting up <b>${esc(buildName())}</b></p>${body}
  <div class="btns" style="margin-top:16px">${st > 1 ? '<button class="btn ghost" type="button" data-act="sback">Back</button>' : ''}<button class="btn" type="button" data-act="snext">${st < 6 ? 'Next' : 'Build my loadout'}</button><button class="btn ghost" type="button" data-act="sskip">Skip setup</button></div></section>`;
 }
 const COOK = ['Reading your ratings', 'Checking badge tiers', 'Testing synergy pairs', 'Placing bonus slots', 'Locking in your loadout'];
@@ -373,10 +467,11 @@ function finishSetup() {
 }
 function render() {
  if (S.chosen && S.setup) { header(); $('tabs').style.display = 'none'; document.querySelector('.ctrls').style.display = 'none'; $('view').innerHTML = setup(); save(); return; }
- if (!S.chosen) { const f = document.activeElement?.id; header(); $('view').innerHTML = iosTip() + welcome(); if (f === 'pq') { const el = $('pq'); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); } save(); return; }
+ if (!S.chosen) { const f = document.activeElement?.id; header(); $('view').innerHTML = iosTip() + `<div class="helpbar">${helpBtn('start')}</div>` + welcome(); if (f === 'pq') { const el = $('pq'); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); } save(); return; }
  const y = scrollY, f = document.activeElement?.id;
  compute(); header();
- $('view').innerHTML = (S.custom ? CUSTOM_NOTE : '') + VIEWS[S.tab]();
+ $('view').innerHTML = (S.tab === 'help' ? '' : `<div class="helpbar">${helpBtn(HELP_FOR[S.tab] || 'start')}</div>`) + (S.custom && S.tab !== 'help' ? CUSTOM_NOTE : '') + (VIEWS[S.tab] || loadout)();
+ if (S.tab === 'help' && hq) filterGuide();
  if (f && $(f) && /^(bq|gq|pq)$/.test(f)) { const el = $(f); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); }
  scrollTo(0, y); save();
 }
@@ -405,6 +500,8 @@ function reportLink() {
 document.addEventListener('click', e => {
  const t = e.target.closest('button'); if (!t) return;
  const d = t.dataset;
+ if (d.help) { openHelp(d.help); return; }
+ if (d.act === 'helpclose') { closeHelp(); return; }
  if (d.pop || d.unpop) { const k = B[+(d.pop || d.unpop)].n; pc[k] = Math.max(0, (pc[k] || 0) + (d.pop ? 1 : -1)); savePc(); render(); return; }
  if (t.id === 'pickbtn') { pickOpen = !pickOpen; render(); if (pickOpen) $('pq').focus(); return; }
  if (d.ppos) { ppos = d.ppos; render(); return; }
@@ -457,7 +554,7 @@ document.addEventListener('click', e => {
  if (a === 'newgame') { pc = {}; savePc(); render(); toast('Pop counts reset'); }
  if (a === 'import') { try { const st = readCode($('code').value); commit(() => { S = { ...st, saves: S.saves, tab: 'loadout' }; }); toast('Build loaded'); } catch (err) { toast("That code didn't work"); } }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && secOpen) { secOpen = false; render(); $('secbtn').focus(); return; } if (e.key === 'Escape' && pickOpen) { pickOpen = false; render(); $('pickbtn').focus(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && helpSheet) { closeHelp(); return; } if (e.key === 'Escape' && secOpen) { secOpen = false; render(); $('secbtn').focus(); return; } if (e.key === 'Escape' && pickOpen) { pickOpen = false; render(); $('pickbtn').focus(); } });
 $('undo').addEventListener('click', () => { if (!hist.length) return; const saves = S.saves; S = JSON.parse(hist.pop()); S.saves = saves; cache = {}; render(); });
 document.addEventListener('change', e => {
  const t = e.target, d = t.dataset;
@@ -479,6 +576,7 @@ document.addEventListener('change', e => {
  if (t.id === 'bstat') { bstat = t.value; render(); }
 });
 document.addEventListener('input', e => {
+ if (e.target.id === 'hq') { hq = e.target.value; filterGuide(); return; }
  if (e.target.id === 'bq') { bq = e.target.value; render(); }
  if (e.target.id === 'gq') { gq = e.target.value; render(); }
  if (e.target.id === 'pq') { pq = e.target.value; render(); }

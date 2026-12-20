@@ -53,6 +53,14 @@ const path = require('path');
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem('badgeiq27')));
   ok(st.mode === 1 && st.style === 4 && st.style2 === 2 && st.capN === 7 && st.focus.reb === '1' && st.focus.sht === 'none' && st.spec === 1 && st.specGoal === 10 && st.specCap === 1 && st.plan.reduce((a, b) => a + b) > 0 && st.p1 === 5 && st.p2 === 1 && st.bonusS === 8 && st.bonusT === 12 && st.done.some(Boolean) && !st.setup, 'setup answers are used');
   ok(await page.isVisible('#tabs'), 'loadout appears after loading');
+  await page.click('.helpq'); await page.waitForSelector('.helpsheet');
+  ok(await page.locator('#help-loadout').evaluate(d => d.open) && await page.isVisible('.helpsheet >> text=Tier colours.'), 'How this works opens the guide at the Loadout topic');
+  await page.keyboard.press('Escape'); ok(!(await page.$('.helpsheet')), 'Escape closes the guide');
+  await page.click('.helpq'); await page.click('[data-act="helpclose"]'); ok(!(await page.$('.helpsheet')), 'Close closes the guide');
+  await go(page, 'help'); ok(await page.locator('.guide details').count() === 14, 'How it works section lists every topic');
+  await page.fill('#hq', 'pop counter'); ok(await page.locator('.guide details:not([hidden])').count() >= 1 && await page.locator('#help-spec').isHidden(), 'guide search filters topics');
+  await page.fill('#hq', 'zzzzqq'); ok(await page.isVisible('#hnone'), 'guide says when nothing matches');
+  await page.fill('#hq', '');
   await go(page, 'caps'); await page.click('[data-capadd="5"]');
   ok((await page.textContent('.stepper .num')) === '12', 'more cap breakers can be added later');
   for (const [id, label] of await page.$$eval('#seclist button', bs => bs.map(b => [b.dataset.tab, b.querySelector('b').textContent]))) {

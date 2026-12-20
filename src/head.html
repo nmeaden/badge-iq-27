@@ -144,6 +144,14 @@ textarea{padding:10px;min-height:90px}
 @keyframes shadow{0%{transform:scale(.45);opacity:.4}100%{transform:scale(1.1);opacity:1}}
 @keyframes cookin{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.ball,.ballbox .shadow{animation-duration:1.6s}}
+.helpbar{display:flex;justify-content:flex-end;margin:0 0 10px}
+.helpq{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px 6px 6px;font:600 14px/1 Barlow,sans-serif;cursor:pointer;min-height:36px}
+.helpq span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--or);color:#fff;font-weight:700}
+.helpq:hover{border-color:#fff}
+.helpsheet{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+.helpsheet .wrap{max-width:860px;margin:0 auto}
+.hshead{position:sticky;top:calc(-14px - env(safe-area-inset-top));z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--bg);padding:10px 0;border-bottom:3px solid var(--red);margin-bottom:4px}
+.guide details{margin-bottom:10px;scroll-margin-top:84px}.guide summary{cursor:pointer;font-size:18px;padding:4px 0}.guide p{margin:10px 0 0;line-height:1.5}.guide .gl b{color:#fff}
 .secnav{position:relative;margin-top:18px;padding:0 0 14px}
 .secbtn{width:100%;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;background:#fff;color:#0b0c10;border:0;border-radius:12px;padding:10px 14px;box-shadow:inset 0 -4px 0 var(--red);cursor:pointer}
 .secbtn .lbl{grid-row:1/3;font:600 14px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.08em;background:var(--red);color:#fff;padding:6px 8px;border-radius:6px}
