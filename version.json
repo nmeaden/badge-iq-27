@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.5.1",
-  "apk": "BadgeIQ27-v1.5.1.apk",
-  "notes": "App and planner now share one version number. Includes setup questions, the section menu and the pop counter."
+  "versionCode": 6,
+  "versionName": "1.6",
+  "apk": "BadgeIQ27-v1.6.apk",
+  "notes": "Setup now starts by asking your game mode and playstyle."
 }

@@ -10,7 +10,7 @@
     <th>📱 iPhone / iPad</th>
   </tr>
   <tr>
-    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.5.1.apk"><b>Download the app (APK, v1.5.1)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
+    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.6.apk"><b>Download the app (APK, v1.6)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
     <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/"><b>Open in Safari</b></a><br><sub>Then tap Share → Add to Home Screen</sub></td>
   </tr>
 </table>
@@ -21,7 +21,7 @@
 
 ## What it does
 
-Pick a build and answer three quick questions (how many cap breakers you have and which you've applied, synergy slots, bonus slots and tokens). Then choose a game mode and playstyle, and Badge IQ works out the strongest loadout your badge slots and tokens can buy, then shows you why.
+Pick a build and answer a few quick questions (game mode and playstyle, how many cap breakers you have and which you've applied, synergy slots, bonus slots and tokens). Then choose a game mode and playstyle, and Badge IQ works out the strongest loadout your badge slots and tokens can buy, then shows you why.
 
 - **29 GOAT builds plus custom builds.** Every GOAT comes with its real ratings, cap breaker steps and base slot and token budget. Or type in your own build.
 - **12 playstyles.** Three-level scorer, Catch-and-shoot sniper, Slasher, Playmaker, Lockdown defender, 3-and-D wing, Post scorer, Rim protector, Glass cleaner, Stretch big, Two-way slasher and All-rounder. Mix in a second style if you play a hybrid.
@@ -39,7 +39,7 @@ Pick a build and answer three quick questions (how many cap breakers you have an
 
 ### 🤖 Android phones and tablets
 
-1. On your phone, open **[BadgeIQ27-v1.5.1.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.5.1.apk)**. It downloads the app.
+1. On your phone, open **[BadgeIQ27-v1.6.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.6.apk)**. It downloads the app.
 2. Tap the downloaded file. If Android asks, allow installs from your browser or Files app.
 3. Open **Badge IQ** from your home screen.
 
@@ -93,7 +93,7 @@ Spotted a wrong tier, token cost or pop count? Use **Report wrong data or a bug*
 | `tests/ui.cjs` | Browser smoke test with Playwright |
 | `manifest.webmanifest`, `sw.js`, icons | Install and offline support |
 | `android/` | The Android wrapper and `build.sh` |
-| `BadgeIQ27-v1.5.1.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
+| `BadgeIQ27-v1.6.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
 
 **After a game patch:** run `python3 tools/refresh_data.py`, check the listed changes, then run it with `--write`, run the tests, rebuild and release.
 
