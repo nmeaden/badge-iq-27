@@ -139,6 +139,19 @@ textarea{padding:10px;min-height:90px}
 .sug .inc{font:600 36px/1 Teko,sans-serif;color:var(--blue2);min-width:52px;font-style:italic}
 .pass{color:var(--ok);font-weight:700}
 .req td,.req th{text-align:center}.req td:first-child,.req th:first-child{text-align:left}
+.seg.wrap{display:flex;flex-wrap:wrap;margin-top:6px;width:100%;box-sizing:border-box;align-self:stretch}.seg.wrap button{flex:1 0 auto;min-height:44px}
+.setup .dots{display:flex;flex-wrap:wrap;gap:6px 14px;font:600 18px/1 Teko,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mut)}
+.setup .dot.on{color:#fff;border-bottom:3px solid var(--red)}.setup .dot.done{color:var(--blue2)}
+.cook{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(11,12,16,.94);text-align:center;padding:20px;animation:cookin .2s ease-out}
+.cook.out{opacity:0;transition:opacity .25s}
+.cook b{font:600 30px/1 Teko,sans-serif;letter-spacing:.03em;text-transform:uppercase}.cook small{color:var(--mut)}
+.ballbox{position:relative;width:90px;height:150px}
+.ball{position:absolute;left:13px;top:0;animation:bounce .62s cubic-bezier(.45,0,.55,1) infinite alternate}
+.ballbox .shadow{position:absolute;left:20px;bottom:0;width:50px;height:10px;border-radius:50%;background:rgba(232,33,63,.55);filter:blur(2px);animation:shadow .62s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes bounce{0%{transform:translateY(0) rotate(0)}85%{transform:translateY(76px) scale(1,1) rotate(160deg)}100%{transform:translateY(80px) scale(1.12,.86) rotate(180deg)}}
+@keyframes shadow{0%{transform:scale(.45);opacity:.4}100%{transform:scale(1.1);opacity:1}}
+@keyframes cookin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ball,.ballbox .shadow{animation-duration:1.6s}}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--or);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast,.pickbtn .chev{transition:none}}
@@ -481,7 +494,7 @@ const GROUPS = [[0, 1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13, 14], [15, 1
 const TABS = [['loadout', 'Loadout'], ['synergy', 'Synergy'], ['pops', 'Pop counter'], ['caps', 'Cap breakers'], ['modes', 'Mode compare'], ['badges', 'All badges'], ['build', 'Build & budget']];
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '1.3.1', RELEASED = '20 Dec 2026';
+const VERSION = '1.4', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -708,7 +721,7 @@ function build() {
  <div class="budget"><span class="why">Category</span><span class="why">Slots</span><span class="why">Tokens</span></div>${bud}
  <div class="budget" style="margin-top:10px"><b>Bonus (any category)</b><input id="bS" type="number" min="0" max="12" value="${S.bonusS}" data-bonus="S" aria-label="Bonus slots"><input id="bT" type="number" min="0" max="12" value="${S.bonusT}" data-bonus="T" aria-label="Bonus tokens"></div>
  <p class="hint">Bonus slots and tokens from rewards are placed in whichever categories gain the most.</p>
- ${S.custom ? '' : '<div class="btns"><button class="btn ghost" type="button" data-act="resetbud">Reset to template</button></div>'}</section>
+ <div class="btns">${S.custom ? '' : '<button class="btn ghost" type="button" data-act="resetbud">Reset to template</button>'}<button class="btn ghost" type="button" data-act="resetup">Answer the setup questions again</button></div></section>
  <section class="card"><h2>Your builds</h2>
  <div class="flds"><label class="fld">Name<input id="svname" type="text" value="${esc(buildName())}" maxlength="40"></label></div>
  <div class="btns"><button class="btn" type="button" data-act="save">Save this build</button><button class="btn ghost" type="button" data-act="share">Copy share link</button></div>
@@ -740,7 +753,42 @@ function iosTip() {
  try { if (localStorage.getItem(KEY + '-iostip')) return ''; } catch (e) { }
  return `<div class="card" id="iostip" style="border:2px solid var(--or);margin-bottom:14px"><b>Install Badge IQ on your iPhone.</b> Tap the <b>Share</b> button <svg viewBox="0 0 20 24" width="16" height="19" aria-hidden="true" style="vertical-align:-3px"><path d="M10 1v14M5 6l5-5 5 5M3 10v12h14V10" fill="none" stroke="currentColor" stroke-width="2"/></svg> in Safari's toolbar, then <b>Add to Home Screen</b>. It opens full screen like an app, works offline and updates itself.<div class="btns"><button class="btn ghost" type="button" data-act="iosok">Got it</button></div></div>`;
 }
+// ---------- setup questions (after picking a build) ----------
+const SETUP_STEPS = ['Cap breakers', 'Synergy slots', 'Bonus badges'];
+function segNum(attr, from, to, cur, fmt = n => n, val = n => n) { let o = ''; for (let n = from; n <= to; n++) o += `<button type="button" ${attr}="${val(n)}" aria-pressed="${cur === n}">${fmt(n)}</button>`; return `<div class="seg wrap">${o}</div>`; }
+function setup() {
+ const st = S.setup, dots = SETUP_STEPS.map((l, k) => `<span class="dot${k + 1 === st ? ' on' : k + 1 < st ? ' done' : ''}">${k + 1}. ${l}</span>`).join('');
+ let body = '';
+ if (st === 1) {
+  const has = A.map((a, i) => i).filter(i => S.steps[i].length);
+  body = `<h2>Which cap breakers have you applied?</h2><p class="hint">For each rating, tap how many cap breaker steps you've already used on this build in the game. Leave it on 0 if you haven't used any.</p>
+  <div class="btns" style="margin-bottom:6px"><button class="btn ghost" type="button" data-act="cbnone">I haven't used any</button></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))">${GROUPS.map((g, c) => { const rows = g.filter(i => has.includes(i)); return rows.length ? `<section class="card"><h3>${C[c]}</h3>${rows.map(i => `<div class="caprow"><div class="hd"><b>${esc(A[i])}</b><span><b>${Math.min(99, S.r[i] + sum(S.steps[i].slice(0, S.done[i])))}</b></span></div>${segNum('data-cbv', 0, S.steps[i].length, S.done[i], n => n ? n + (n === 1 ? ' step' : ' steps') : 'None', n => i + ':' + n)}</div>`).join('')}</section>` : ''; }).join('') || '<p class="hint">This build has no cap steps yet. You can add them later on the Cap breakers tab.</p>'}</div>`;
+ } else if (st === 2) {
+  body = `<h2>How many synergy slots do you have?</h2><p class="hint">Look at your badge screen in the game. Each synergy slot holds one fuse and reaction pair. Most players unlock +1 slots first; +2 slots come from a specialization quest and Legend rep.</p>
+  <div class="flds" style="grid-template-columns:1fr;max-width:560px"><div class="fld">+1 synergy slots${segNum('data-sp1', 0, 6, S.p1)}</div><div class="fld">+2 synergy slots${segNum('data-sp2', 0, 2, S.p2)}</div></div>`;
+ } else {
+  body = `<h2>Any bonus badge slots or tokens?</h2><p class="hint">Bonus slots and tokens come from rewards and can go in any category. Check the dashed badge slots and the bonus token count on your badge screen. Badge IQ puts them wherever they help most.</p>
+  <div class="flds" style="grid-template-columns:1fr;max-width:560px"><div class="fld">Bonus badge slots${segNum('data-sbs', 0, 8, S.bonusS)}</div><div class="fld">Bonus tokens${segNum('data-sbt', 0, 8, S.bonusT)}</div></div>`;
+ }
+ return `<section class="card setup"><div class="dots">${dots}</div><p class="why" style="margin:6px 0 2px">Setting up <b>${esc(buildName())}</b></p>${body}
+ <div class="btns" style="margin-top:16px">${st > 1 ? '<button class="btn ghost" type="button" data-act="sback">Back</button>' : ''}<button class="btn" type="button" data-act="snext">${st < 3 ? 'Next' : 'Build my loadout'}</button><button class="btn ghost" type="button" data-act="sskip">Skip setup</button></div></section>`;
+}
+const COOK = ['Reading your ratings', 'Checking badge tiers', 'Testing synergy pairs', 'Placing bonus slots', 'Locking in your loadout'];
+function cook(done, after) {
+ const o = document.createElement('div'); o.className = 'cook'; o.setAttribute('role', 'status');
+ o.innerHTML = `<div class="ballbox"><svg class="ball" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--or)"/><g fill="none" stroke="#fff" stroke-width="2.6" stroke-opacity=".9"><path d="M2 32h60M32 2v60"/><path d="M11 11c9 9 9 33 0 42M53 11c-9 9-9 33 0 42"/></g></svg><i class="shadow"></i></div><b class="cookmsg">${COOK[0]}…</b><small>Cooking up the best loadout for ${esc(buildName())}</small>`;
+ document.body.appendChild(o);
+ let k = 0; const t = setInterval(() => { k = Math.min(COOK.length - 1, k + 1); o.querySelector('.cookmsg').textContent = COOK[k] + '…'; }, 360);
+ setTimeout(() => { done(); }, 50);
+ setTimeout(() => { clearInterval(t); o.classList.add('out'); setTimeout(() => { o.remove(); after?.(); }, 250); }, 1700);
+}
+function finishSetup() {
+ const custom = S.custom; S.setup = 0; S.tab = custom ? 'build' : 'loadout';
+ cook(() => { cache = {}; render(); scrollTo(0, 0); }, () => toast(custom ? 'Now enter your ratings from the game' : 'Your loadout is ready'));
+}
 function render() {
+ if (S.chosen && S.setup) { header(); $('tabs').style.display = 'none'; document.querySelector('.ctrls').style.display = 'none'; $('view').innerHTML = setup(); save(); return; }
  if (!S.chosen) { const f = document.activeElement?.id; header(); $('view').innerHTML = iosTip() + welcome(); if (f === 'pq') { const el = $('pq'); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); } save(); return; }
  const y = scrollY, f = document.activeElement?.id;
  compute(); header();
@@ -780,7 +828,12 @@ document.addEventListener('click', e => {
  if (d.tab) { S.tab = d.tab; render(); scrollTo(0, 0); return; }
  if (d.mode) return commit(() => S.mode = +d.mode);
  if (d.quality) return commit(() => S.quality = d.quality === 'true');
- if (d.goat) return commit(() => { pickOpen = false; S = fromGoat(+d.goat, { ...S, tab: S.tab === 'build' ? 'loadout' : S.tab }); toast(G[+d.goat].name + ' loaded'); });
+ if (d.goat) { commit(() => { pickOpen = false; S = fromGoat(+d.goat, { ...S, tab: S.tab === 'build' ? 'loadout' : S.tab }); S.setup = 1; }); document.querySelector('.setup')?.scrollIntoView(); return; }
+ if (d.cbv) { const [i, n] = d.cbv.split(':').map(Number); S.done[i] = n; S.plan[i] = Math.min(S.plan[i], S.steps[i].length - n); render(); return; }
+ if (d.sp1 !== undefined) { S.p1 = +d.sp1; S.pairs = []; render(); return; }
+ if (d.sp2 !== undefined) { S.p2 = +d.sp2; S.pairs = []; render(); return; }
+ if (d.sbs !== undefined) { S.bonusS = +d.sbs; render(); return; }
+ if (d.sbt !== undefined) { S.bonusT = +d.sbt; render(); return; }
  if (d.capmode) { S.capMode = d.capmode; render(); return; }
  if (d.step) return commit(() => {
   const [i, k] = d.step.split(':').map(Number), n = k + 1;
@@ -797,7 +850,12 @@ document.addEventListener('click', e => {
  if (a === 'applyadv') commit(() => { S.plan = cache.adv.plan.slice(); toast('Added to your plan'); });
  if (a === 'clearplan') commit(() => S.plan = z(21));
  if (a === 'resetbud') commit(() => { S.slots = G[S.g].slots.slice(); S.tokens = G[S.g].tokens.slice(); });
- if (a === 'custom') commit(() => { pickOpen = false; S = { ...blankCustom(S), saves: S.saves }; S.tab = 'build'; toast('Custom build: enter your attributes and budget from the game'); });
+ if (a === 'custom') { commit(() => { pickOpen = false; S = { ...blankCustom(S), saves: S.saves }; S.tab = 'build'; S.setup = 2; }); document.querySelector('.setup')?.scrollIntoView(); }
+ if (a === 'snext') { if (S.setup < 3) { S.setup++; render(); document.querySelector('.setup')?.scrollIntoView(); } else finishSetup(); }
+ if (a === 'sback') { S.setup = Math.max(S.custom ? 2 : 1, S.setup - 1); render(); document.querySelector('.setup')?.scrollIntoView(); }
+ if (a === 'sskip') finishSetup();
+ if (a === 'cbnone') { S.done = z(21); render(); }
+ if (a === 'resetup') { commit(() => { S.setup = S.custom ? 2 : 1; }); document.querySelector('.setup')?.scrollIntoView(); }
  if (a === 'save') commit(() => { const label = ($('svname').value || buildName()).trim(); if (S.custom) S.name = label; const { saves, ...rest } = S; S.saves = [{ label, when: 'Saved ' + new Date().toLocaleString(), state: JSON.stringify(rest) }, ...(S.saves || []).filter(x => x.label !== label)].slice(0, 20); toast('Saved'); });
  if (a === 'share') copyText(shareLink(), 'Share link copied: anyone who opens it gets this exact build');
  if (a === 'iosok') { try { localStorage.setItem(KEY + '-iostip', '1'); } catch (e) { } $('iostip')?.remove(); }

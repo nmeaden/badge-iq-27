@@ -2,6 +2,10 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 1.4 (20 Dec 2026)
+- **Setup questions.** After you pick a build, Badge IQ asks which cap breakers you've already applied, how many +1 and +2 synergy slots you have, and your bonus badge slots and tokens, then builds the loadout from your answers. Skip it any time, or answer again from Build & budget.
+- **Loading screen.** A bouncing ball while your loadout is worked out.
+
 ## 1.3.1 (20 Dec 2026)
 - **iPhone and iPad.** On Safari, the start screen now explains how to install Badge IQ (Share, then Add to Home Screen). Home Screen installs get the name "Badge IQ", a proper status bar and room for the home bar. Works offline and updates itself like the Android version.
 

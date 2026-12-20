@@ -131,6 +131,19 @@ textarea{padding:10px;min-height:90px}
 .sug .inc{font:600 36px/1 Teko,sans-serif;color:var(--blue2);min-width:52px;font-style:italic}
 .pass{color:var(--ok);font-weight:700}
 .req td,.req th{text-align:center}.req td:first-child,.req th:first-child{text-align:left}
+.seg.wrap{display:flex;flex-wrap:wrap;margin-top:6px;width:100%;box-sizing:border-box;align-self:stretch}.seg.wrap button{flex:1 0 auto;min-height:44px}
+.setup .dots{display:flex;flex-wrap:wrap;gap:6px 14px;font:600 18px/1 Teko,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mut)}
+.setup .dot.on{color:#fff;border-bottom:3px solid var(--red)}.setup .dot.done{color:var(--blue2)}
+.cook{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(11,12,16,.94);text-align:center;padding:20px;animation:cookin .2s ease-out}
+.cook.out{opacity:0;transition:opacity .25s}
+.cook b{font:600 30px/1 Teko,sans-serif;letter-spacing:.03em;text-transform:uppercase}.cook small{color:var(--mut)}
+.ballbox{position:relative;width:90px;height:150px}
+.ball{position:absolute;left:13px;top:0;animation:bounce .62s cubic-bezier(.45,0,.55,1) infinite alternate}
+.ballbox .shadow{position:absolute;left:20px;bottom:0;width:50px;height:10px;border-radius:50%;background:rgba(232,33,63,.55);filter:blur(2px);animation:shadow .62s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes bounce{0%{transform:translateY(0) rotate(0)}85%{transform:translateY(76px) scale(1,1) rotate(160deg)}100%{transform:translateY(80px) scale(1.12,.86) rotate(180deg)}}
+@keyframes shadow{0%{transform:scale(.45);opacity:.4}100%{transform:scale(1.1);opacity:1}}
+@keyframes cookin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ball,.ballbox .shadow{animation-duration:1.6s}}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--or);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast,.pickbtn .chev{transition:none}}
