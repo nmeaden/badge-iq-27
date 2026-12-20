@@ -144,6 +144,7 @@ textarea{padding:10px;min-height:90px}
 @keyframes shadow{0%{transform:scale(.45);opacity:.4}100%{transform:scale(1.1);opacity:1}}
 @keyframes cookin{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.ball,.ballbox .shadow{animation-duration:1.6s}}
+.savedrow{flex-wrap:wrap}.savedrow .nm{min-width:180px}.savedrow .btns .btn{min-height:40px;padding:8px 12px}
 .helpbar{display:flex;justify-content:flex-end;margin:0 0 10px}
 .helpq{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px 6px 6px;font:600 14px/1 Barlow,sans-serif;cursor:pointer;min-height:36px}
 .helpq span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--or);color:#fff;font-weight:700}
@@ -224,6 +225,7 @@ footer a{color:inherit}
    <label class="pill">Playstyle <select id="style" aria-label="Main playstyle"></select></label>
    <label class="pill">Mix in <select id="style2" aria-label="Second playstyle"></select></label>
    <button class="hbtn" id="undo" type="button">Undo</button>
+   <button class="hbtn" id="restart" type="button" data-act="restart">Start over</button>
   </div>
   <nav class="secnav" id="tabs" aria-label="Planner sections"></nav>
  </div>

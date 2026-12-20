@@ -8,7 +8,7 @@ const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every catego
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '2.0', RELEASED = '20 Dec 2026';
+const VERSION = '2.1', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -29,7 +29,13 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 const hot = window.claude?.hot;
 if (hot?.data?.S) S = hot.data.S;
-if (!S || S.v !== 1 || S.chosen === undefined) { const saves = S?.saves || []; S = { ...fromGoat(G.findIndex(g => g.name.startsWith('Shai'))), saves, chosen: false }; }
+const fresh = saves => ({ ...fromGoat(G.findIndex(g => g.name.startsWith('Shai'))), saves: saves || [], chosen: false });
+// The app opens empty on the pick-a-build screen every time (Nick's ask). The build you had open is kept as "Continue where you left off".
+let last = null;
+try { history.scrollRestoration = 'manual'; } catch (e) { }
+try { last = JSON.parse(localStorage.getItem(KEY + '-last')); } catch (e) { last = null; }
+if (S && S.v === 1 && S.chosen && !hot?.data?.S) { const { saves, ...rest } = S; last = { t: Date.now(), state: rest }; }
+if (!S || S.v !== 1 || S.chosen === undefined || (S.chosen && !hot?.data?.S)) S = fresh(S?.saves);
 const hist = [];
 let plan = null, cache = {};
 let bq = '', bcat = -1, bstat = 'unlocked', gq = '', pickOpen = false, pq = '', ppos = 'All';
@@ -37,7 +43,16 @@ let bq = '', bcat = -1, bstat = 'unlocked', gq = '', pickOpen = false, pq = '', 
 let pc = {};
 try { pc = JSON.parse(localStorage.getItem(KEY + '-pops')) || {}; } catch (e) { pc = {}; }
 function savePc() { try { localStorage.setItem(KEY + '-pops', JSON.stringify(pc)); } catch (e) { } }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); if (S.chosen && !S.setup) { const { saves, ...rest } = S; last = { t: Date.now(), state: rest }; } localStorage.setItem(KEY + '-last', JSON.stringify(last)); } catch (e) { } }
+const when = s => { const t = s.t || s.state?.t; if (t) return new Date(t).toLocaleString(I18N.lang || undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); return String(s.when || '').replace(/^Saved /, ''); };
+let renaming = -1;
+function savedList(start) {
+ const sv = S.saves || [];
+ if (!sv.length) return start ? '' : '<p class="hint">Builds you save are kept on this device. Each one can be renamed, shared or deleted.</p>';
+ return sv.map((s, k) => renaming === k
+  ? `<div class="row"><label class="fld" style="flex:1">New name<input id="rnname" type="text" value="${esc(s.label)}" maxlength="40"></label><button class="btn" type="button" data-rnok="${k}">Save name</button><button class="btn ghost" type="button" data-act="rncancel">Cancel</button></div>`
+  : `<div class="row savedrow"><div class="nm"><b data-notr>${esc(s.label)}</b><small>Saved <span data-notr>${esc(when(s))}</span></small></div><div class="btns" style="margin:0"><button class="btn${start ? '' : ' ghost'}" type="button" data-load="${k}">Open</button><button class="btn ghost" type="button" data-rn="${k}">Rename</button><button class="btn ghost" type="button" data-share="${k}">Share</button><button class="btn ghost" type="button" data-del="${k}">Delete</button></div></div>`).join('');
+}
 hot?.snapshot?.(() => ({ S }));
 function commit(fn) { hist.push(JSON.stringify(S)); if (hist.length > 60) hist.shift(); fn(); cache = {}; render(); }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
@@ -231,7 +246,7 @@ function build() {
  const heights = Array.from({ length: 20 }, (_, k) => 69 + k);
  const att = GROUPS.map((g, c) => `<section class="card"><h3>${C[c]}</h3>${g.map(i => `<div class="att"><label for="r${i}">${esc(A[i])}${S.done[i] + S.plan[i] ? ` <small>+${E.ratings(S)[i] - r[i]} from cap breakers</small>` : ''}</label><input id="r${i}" type="number" min="25" max="99" value="${r[i]}" data-rating="${i}"></div>`).join('')}</section>`).join('');
  const bud = C.map((c, k) => `<div class="budget"><b>${c}</b><input id="sl${k}" type="number" min="0" max="12" value="${S.slots[k]}" data-slot="${k}" aria-label="${c} slots"><input id="tk${k}" type="number" min="0" max="40" value="${S.tokens[k]}" data-token="${k}" aria-label="${c} tokens"></div>`).join('');
- const saves = (S.saves || []).map((s, k) => `<div class="row"><div class="nm"><b>${esc(s.label)}</b><small>${esc(s.when)}</small></div><button class="btn ghost" type="button" data-load="${k}">Load</button><button class="btn ghost" type="button" data-del="${k}">Delete</button></div>`).join('');
+ const saves = savedList(false);
  return `<section><h2>Attributes</h2><div class="flds" style="max-width:420px;margin-bottom:12px"><label class="fld">Height<select id="height">${heights.map(h => opt(h, E.ft(h), S.h)).join('')}</select></label></div>
  <p class="hint">${S.custom ? 'Type your ratings from the game.' : 'Changing a GOAT rating or height makes a what-if version; GOAT builds are fixed in game.'} These are ratings before cap breakers.</p><div class="attrs">${att}</div></section>
  <div class="grid" style="margin-top:14px">
@@ -239,11 +254,11 @@ function build() {
  <div class="budget"><span class="why">Category</span><span class="why">Slots</span><span class="why">Tokens</span></div>${bud}
  <div class="budget" style="margin-top:10px"><b>Bonus (any category)</b><input id="bS" type="number" min="0" max="30" value="${S.bonusS}" data-bonus="S" aria-label="Bonus slots"><input id="bT" type="number" min="0" max="30" value="${S.bonusT}" data-bonus="T" aria-label="Bonus tokens"></div>
  <p class="hint">Bonus slots and tokens from rewards are placed in whichever categories gain the most.</p>
- <div class="btns">${S.custom ? '' : '<button class="btn ghost" type="button" data-act="resetbud">Reset to template</button>'}<button class="btn ghost" type="button" data-act="resetup">Answer the setup questions again</button></div></section>
+ <div class="btns">${S.custom ? '' : '<button class="btn ghost" type="button" data-act="resetbud">Reset to template</button>'}<button class="btn ghost" type="button" data-act="resetup">Answer the setup questions again</button><button class="btn ghost" type="button" data-act="restart">Start over</button></div></section>
  <section class="card"><h2>Your builds</h2>
  <div class="flds"><label class="fld">Name<input id="svname" type="text" value="${esc(buildName())}" maxlength="40"></label></div>
  <div class="btns"><button class="btn" type="button" data-act="save">Save this build</button><button class="btn ghost" type="button" data-act="share">Copy share link</button></div>
- ${saves || '<p class="hint">Saved builds stay in this browser.</p>'}
+ ${saves}
  <label class="fld" style="margin-top:10px">Paste a share link or code<textarea id="code" placeholder="Paste a Badge IQ link or code here"></textarea></label>
  <div class="btns"><button class="btn ghost" type="button" data-act="import">Load code</button></div></section></div>
  <section class="card" style="margin-top:14px"><h2>Pick a build</h2>
@@ -259,7 +274,9 @@ const HELP = [
   ['Pick a build.', 'Choose one of the GOAT builds, or make a custom build from your own ratings.'],
   ['Answer the setup questions.', 'They take about a minute. Each one changes what Badge IQ picks, and you can skip any of them.'],
   ['Read your loadout.', 'Everything is worked out again straight away when you change anything.'],
-  ['Switch builds any time.', 'Tap the player card at the top. The Section menu under it moves between the parts of the planner.']]],
+  ['Switch builds any time.', 'Tap the player card at the top. The Section menu under it moves between the parts of the planner.'],
+  ['Start over.', 'Tap Start over at the top to clear the current build and go back to the start screen. Undo brings it back.'],
+  ['Opening the app.', 'It always opens on the start screen. Continue where you left off reopens the last build you had open, and your saved builds are listed there too.']]],
  ['setup', 'The setup questions', [
   'Picking a build opens a few questions. You can go back, skip the rest, or answer them all again later from Build & budget.',
   ['How you play.', 'Your game mode and playstyle. Mode changes pop counts and team badges. Playstyle decides which badges matter most, and you can mix in a second style.'],
@@ -309,7 +326,7 @@ const HELP = [
  ['build', 'Build & budget', [
   ['Attributes and height.', 'Ratings before cap breakers. Changing a GOAT build makes a what-if version. Custom builds need every rating typed in.'],
   ['Budget.', 'Badge slots and tokens per category from your badge screen, plus bonus slots and tokens.'],
-  ['Your builds.', 'Save builds in this browser, or copy a share link that opens the exact same build for anyone.'],
+  ['Your builds.', 'Save a build under a name. Saved builds stay on this device with the date and time, and you can open, rename, share or delete them here or on the start screen. Share sends a link that opens the exact same build for anyone.'],
   ['Pick a build.', 'Switch to another GOAT build or start a custom one.']]],
  ['app', 'Languages, undo and updates', [
   ['Language.', 'Tap the flag at the top. Badge names stay in English so they match the game and guides.'],
@@ -349,8 +366,11 @@ function closeHelp() { helpSheet?.remove(); helpSheet = null; document.body.styl
 const CUSTOM_NOTE = `<div class="card" style="border:2px solid var(--t3);margin-bottom:14px"><b style="color:var(--t3)">Custom build: you enter the numbers.</b> Badge IQ only knows the real ratings, cap steps and badge budgets for the 29 GOAT builds. For a custom build, copy your height, every attribute rating, your badge slots and tokens, and your cap breaker steps from your MyPLAYER screen in the game (Build &amp; budget and Cap breakers tabs). The app can't check the game's builder limits, so ratings your build can't actually reach will give wrong advice.</div>`;
 const VIEWS = { loadout, synergy, pops, caps, modes, badges, build, help };
 function welcome() {
+ const sv = savedList(true), lb = last?.state ? (last.state.custom ? (last.state.name || 'My build') : G[last.state.g]?.name) : '';
+ const top = (lb ? `<section class="card" style="margin-bottom:14px;border:2px solid var(--or)"><h2>Continue where you left off</h2><div class="row"><div class="nm"><b data-notr>${esc(lb)}</b><small>Last opened <span data-notr>${esc(when(last))}</span></small></div><button class="btn" type="button" data-act="resume">Continue</button></div><p class="hint">Not saved? Open it and save it on Build &amp; budget so it's kept for good.</p></section>` : '')
+  + (sv ? `<section class="card" style="margin-bottom:14px"><h2>Your saved builds</h2>${sv}</section>` : '');
  const list = G.map((x, i) => [x, i]).filter(([x]) => (ppos === 'All' || x.pos === ppos) && (x.name + ' ' + x.nick).toLowerCase().includes(pq.toLowerCase()));
- return `<section class="card"><h2>Pick a build to start</h2><p class="hint" style="font-size:16px">Choose one of the 29 GOAT builds, or make a custom build from your own ratings. You can switch any time by tapping the build card at the top.</p>
+ return top + `<section class="card"><h2>Pick a build to start</h2><p class="hint" style="font-size:16px">Choose one of the 29 GOAT builds, or make a custom build from your own ratings. You can switch any time by tapping the build card at the top.</p>
  <div class="filters" style="margin-top:12px"><div class="seg pos" role="group" aria-label="Position">${['All', ...POS].map(p => `<button type="button" data-ppos="${p}" aria-pressed="${ppos === p}">${p}</button>`).join('')}</div>
  <input class="search" id="pq" type="search" placeholder="Search GOAT builds" value="${esc(pq)}" aria-label="Search GOAT builds">
  <button class="btn" type="button" data-act="custom">Custom build</button></div>
@@ -485,6 +505,12 @@ function loadoutText() {
 }
 function shareCode() { const { saves, tab, ...rest } = S; return 'BIQ1.' + btoa(unescape(encodeURIComponent(JSON.stringify(rest)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function shareLink() { return SITE + '#b=' + shareCode(); }
+function shareSaved(st, label) {
+ const { saves, tab, ...rest } = st;
+ const url = SITE + '#b=BIQ1.' + btoa(unescape(encodeURIComponent(JSON.stringify(rest)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+ if (navigator.share) navigator.share({ title: label + ' · Badge IQ 27', url }).catch(() => { });
+ else copyText(url, 'Share link copied');
+}
 function readCode(v) {
  v = String(v || '').trim(); const h = v.indexOf('#b='); if (h >= 0) v = v.slice(h + 3);
  if (!v.startsWith('BIQ1.')) throw 0;
@@ -531,8 +557,11 @@ document.addEventListener('click', e => {
   else if (n > S.done[i]) { const want = n - S.done[i]; S.plan[i] = S.plan[i] === want ? want - 1 : want; }
  });
  if (d.editsteps) { const i = +d.editsteps; const box = t.closest('.caprow'); if (box.querySelector('input')) return; box.insertAdjacentHTML('beforeend', `<div class="flds" style="margin-top:6px"><label class="fld">Steps for ${esc(A[i])}<input id="st${i}" type="text" inputmode="numeric" value="${S.steps[i].join(',')}" data-steps="${i}"></label></div>`); $('st' + i).focus(); return; }
- if (d.load) return commit(() => { const s = S.saves[+d.load]; S = { ...JSON.parse(s.state), saves: S.saves, tab: 'loadout' }; toast(s.label + ' loaded'); });
- if (d.del) return commit(() => S.saves.splice(+d.del, 1));
+ if (d.load) { renaming = -1; return commit(() => { const s = S.saves[+d.load]; S = { ...JSON.parse(s.state), saves: S.saves, tab: 'loadout', chosen: true, setup: 0 }; toast(s.label + ' loaded'); }); }
+ if (d.del) { renaming = -1; commit(() => S.saves.splice(+d.del, 1)); toast('Build deleted. Tap Undo to bring it back.'); return; }
+ if (d.rn) { renaming = +d.rn; render(); $('rnname')?.focus(); $('rnname')?.select(); return; }
+ if (d.rnok) { const k = +d.rnok, v = ($('rnname')?.value || '').trim(); renaming = -1; if (!v) { render(); return; } return commit(() => { const sv = S.saves[k]; sv.label = v; try { const st = JSON.parse(sv.state); if (st.custom) { st.name = v; sv.state = JSON.stringify(st); } } catch (e) { } }); }
+ if (d.share) { const sv = S.saves[+d.share]; try { shareSaved(JSON.parse(sv.state), sv.label); } catch (e) { toast("That share link didn't work"); } return; }
  const a = d.act;
  if (a === 'copy') copyText(loadoutText(), 'Loadout copied');
  if (a === 'clearpins') commit(() => S.pins = {});
@@ -548,14 +577,17 @@ document.addEventListener('click', e => {
  if (a === 'roleclr') { S.focus = {}; render(); }
  if (a === 'cbnone') { S.done = z(21); render(); }
  if (a === 'resetup') { commit(() => { S.setup = firstStep(); }); document.querySelector('.setup')?.scrollIntoView(); }
- if (a === 'save') commit(() => { const label = ($('svname').value || buildName()).trim(); if (S.custom) S.name = label; const { saves, ...rest } = S; S.saves = [{ label, when: 'Saved ' + new Date().toLocaleString(), state: JSON.stringify(rest) }, ...(S.saves || []).filter(x => x.label !== label)].slice(0, 20); toast('Saved'); });
+ if (a === 'save') commit(() => { const label = ($('svname').value || buildName()).trim(); if (S.custom) S.name = label; const { saves, ...rest } = S; const had = (S.saves || []).some(x => x.label === label); S.saves = [{ label, t: Date.now(), state: JSON.stringify(rest) }, ...(S.saves || []).filter(x => x.label !== label)].slice(0, 50); toast(had ? 'Build updated' : 'Build saved'); });
+ if (a === 'rncancel') { renaming = -1; render(); }
+ if (a === 'resume' && last?.state) { renaming = -1; commit(() => { S = { ...last.state, saves: S.saves, chosen: true, setup: 0 }; }); toast('Welcome back'); }
+ if (a === 'restart') { renaming = -1; pickOpen = false; secOpen = false; closeHelp(); commit(() => { S = fresh(S.saves); }); last = null; save(); scrollTo(0, 0); toast('Started over. Tap Undo to go back.'); }
  if (a === 'share') copyText(shareLink(), 'Share link copied: anyone who opens it gets this exact build');
  if (a === 'iosok') { try { localStorage.setItem(KEY + '-iostip', '1'); } catch (e) { } $('iostip')?.remove(); }
  if (a === 'newgame') { pc = {}; savePc(); render(); toast('Pop counts reset'); }
  if (a === 'import') { try { const st = readCode($('code').value); commit(() => { S = { ...st, saves: S.saves, tab: 'loadout' }; }); toast('Build loaded'); } catch (err) { toast("That code didn't work"); } }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && helpSheet) { closeHelp(); return; } if (e.key === 'Escape' && secOpen) { secOpen = false; render(); $('secbtn').focus(); return; } if (e.key === 'Escape' && pickOpen) { pickOpen = false; render(); $('pickbtn').focus(); } });
-$('undo').addEventListener('click', () => { if (!hist.length) return; const saves = S.saves; S = JSON.parse(hist.pop()); S.saves = saves; cache = {}; render(); });
+$('undo').addEventListener('click', () => { if (!hist.length) return; const saves = S.saves || []; S = JSON.parse(hist.pop()); if (!((S.saves || []).length > saves.length)) S.saves = saves; renaming = -1; cache = {}; render(); });
 document.addEventListener('change', e => {
  const t = e.target, d = t.dataset;
  if (t.id === 'style') return commit(() => { S.style = +t.value; if (S.style2 === S.style) S.style2 = -1; });

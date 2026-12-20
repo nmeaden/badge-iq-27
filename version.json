@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "2.0",
-  "apk": "BadgeIQ27-v2.0.apk",
-  "notes": "New: How it works. A guide to every section, setting and button, plus a How this works button on each screen that jumps to the right topic."
+  "versionCode": 13,
+  "versionName": "2.1",
+  "apk": "BadgeIQ27-v2.1.apk",
+  "notes": "Badge IQ now opens fresh each time, with Continue where you left off. New Start over button, and saved builds can be renamed, shared and opened from the start screen."
 }

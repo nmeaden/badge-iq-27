@@ -2,6 +2,11 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 2.1 (20 Dec 2026)
+- **Opens fresh every time.** Badge IQ now always opens on the start screen. "Continue where you left off" reopens the last build you had open.
+- **Start over.** A Start over button at the top (and on Build & budget) clears the current build and goes back to the start screen. Undo brings it back.
+- **Saved builds.** Saved builds show the date and time, and can be opened, renamed, shared as a link or deleted, from Build & budget or straight from the start screen. Undo brings back a deleted build. Up to 50 are kept on the device.
+
 ## 2.0 (20 Dec 2026)
 - **How it works.** A new section in the Section menu explains every part of Badge IQ: getting started, the setup questions, playstyle and role, specializations, loadout, pins and Never, synergy pairs, pop counter, cap breakers, mode compare, all badges, build and budget, languages and updates, and where the data comes from. It has a search box.
 - **How this works buttons.** Every screen (and every setup step) has a button that opens the guide straight at its topic. Close it to carry on where you were.
