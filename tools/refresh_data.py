@@ -189,6 +189,8 @@ def build(old):
             have = {k.lower(): TIER[v] for k, v in m['badges'].items()}
             expected[g['name']] = {b['n']: have.get(b['n'].lower(), 0) for b in badges}
     new = {'attrs': ATTR, 'cats': CATS, 'badges': badges, 'goats': goats, 'checked': datetime.date.today().strftime('%-d %b %Y')}
+    if old.get('tests'):
+        new['tests'] = old['tests']  # badge test results: refresh with tools/fetch_tests.py
     return new, expected, warn
 
 

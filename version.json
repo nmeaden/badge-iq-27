@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "2.1",
-  "apk": "BadgeIQ27-v2.1.apk",
-  "notes": "Badge IQ now opens fresh each time, with Continue where you left off. New Start over button, and saved builds can be renamed, shared and opened from the start screen."
+  "versionCode": 14,
+  "versionName": "2.2",
+  "apk": "BadgeIQ27-v2.2.apk",
+  "notes": "Tap any badge to see nba2klab's 2K27 test results tier by tier, and a floating stage tracker shows where you are."
 }

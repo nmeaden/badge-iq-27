@@ -2,6 +2,10 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 2.2 (20 Dec 2026)
+- **Tested impact.** Tap any badge name to open its details. 17 badges show nba2klab's 2K27 test results tier by tier (for example Static Middy: 46.7% with no badge, 53% at Bronze, 67.2% at Legend), with the change from no badge and your tier marked. Badges with a test are tagged Tested on the Loadout. `tools/fetch_tests.py` refreshes the numbers.
+- **Stage tracker.** A small floating bar at the bottom shows your stage (Pick a build, Setup, Your loadout, Fine-tune). Tap it to see what each stage is for and jump to it.
+
 ## 2.1 (20 Dec 2026)
 - **Opens fresh every time.** Badge IQ now always opens on the start screen. "Continue where you left off" reopens the last build you had open.
 - **Start over.** A Start over button at the top (and on Build & budget) clears the current build and goes back to the start screen. Undo brings it back.

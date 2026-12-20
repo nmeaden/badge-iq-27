@@ -8,7 +8,7 @@ const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every catego
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '2.1', RELEASED = '20 Dec 2026';
+const VERSION = '2.2', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -111,7 +111,8 @@ function badgeRow(i, p) {
  else sub = `Benched · up to ${tc(m)}`;
  if (S.pins[B[i].n] != null) tags += `<span class="tag p">${S.pins[B[i].n] < 0 ? 'Never' : 'Pinned'}</span>`;
  const cost = role === 'F' ? `0<small>free</small>` : t ? `${B[i].cost[t]}<small>tokens</small>` : '';
- return `<div class="row">${medal(role ? p.end[i] : t || 0, t ? null : '–')}<div class="nm"><b>${bname(i)}${tags}</b><small>${sub}</small></div><div class="cost">${cost}</div>${pinSelect(i, m)}</div>`;
+ if (TESTS[B[i].n]?.v) tags += '<span class="tag t">Tested</span>';
+ return `<div class="row">${medal(role ? p.end[i] : t || 0, t ? null : '–')}<div class="nm"><b><button type="button" class="bnm" data-badge="${i}" aria-label="${esc(B[i].n)}: details and tested impact">${bname(i)}</button>${tags}</b><small>${sub}</small></div><div class="cost">${cost}</div>${pinSelect(i, m)}</div>`;
 }
 function loadout() {
  const p = plan, eq = p.equip.filter(Boolean).length;
@@ -218,23 +219,71 @@ function modes() {
 function badges() {
  const r = plan.c.r, m = plan.c.m, hi = S.h - 69;
  const list = B.map((b, i) => i).filter(i => (bcat < 0 || B[i].c === bcat) && B[i].n.toLowerCase().includes(bq.toLowerCase()) && (bstat === 'all' || (bstat === 'unlocked' ? m[i] > 0 : bstat === 'equipped' ? plan.equip[i] : m[i] === 0)));
- const card = i => {
-  const b = B[i], cap = b.cap[hi] ?? 0;
-  const reqs = b.req.map(q => `<tr><td>${esc(A[q[0]])} <small class="why">(${r[q[0]]})</small></td>${[1, 2, 3, 4].map(t => `<td class="${q[t] <= 99 && r[q[0]] >= q[t] ? 'pass' : ''}">${q[t] > 99 ? '–' : q[t]}</td>`).join('')}</tr>`).join('');
-  const next = m[i] < 4 && S.h >= b.lo && S.h <= b.hi ? b.req.filter(q => q[m[i] + 1] <= 99 && r[q[0]] < q[m[i] + 1]).map(q => esc(A[q[0]]) + ' ' + q[m[i] + 1]).join(b.all ? ' and ' : ' or ') : '';
-  return `<section class="card"><div class="row" style="padding-top:0">${medal(m[i], m[i] ? null : '–')}<div class="nm"><b>${bname(i)}</b><small>${C[b.c]} · ${S.h < b.lo || S.h > b.hi ? 'not available at ' + E.ft(S.h) : m[i] ? tc(m[i]) + ' on this build' : 'locked'}${plan.equip[i] ? ' · equipped' : ''}</small></div>${pinSelect(i, m[i])}</div>
-  <p class="hint" style="color:var(--ink)">${esc(b.d)}</p>
-  ${next ? `<p class="hint">Next tier (${tc(m[i] + 1)}) needs ${next}.</p>` : ''}
-  <details><summary>Requirements, costs and pairings</summary>
-  <div class="scroll"><table class="req"><thead><tr><th>${b.req.length > 1 ? (b.all ? 'All of' : 'Any of') : 'Rating'}</th><th>B</th><th>S</th><th>G</th><th>HoF</th></tr></thead><tbody>${reqs}<tr><td>Tokens</td>${[1, 2, 3, 4].map(t => `<td>${b.cost[t]}</td>`).join('')}</tr></tbody></table></div>
-  <p class="hint">Heights ${E.ft(b.lo)} to ${E.ft(b.hi)}. Best tier any build can reach at ${E.ft(S.h)}: ${tc(cap)} (GOAT builds can go past this). Pops as a fuse: Rec ${b.pops[0]}, 3v3 ${b.pops[1]}, 2v2 ${b.pops[2]}, 1v1 ${b.pops[3]}, max ${b.pops[4]} a possession.</p>
-  <p class="hint">Can boost ${b.to.length} reactions: ${b.to.map(j => esc(B[j].n)).join(', ')}.</p></details></section>`;
- };
  return `<div class="filters"><input class="search" id="bq" type="search" placeholder="Search badges" value="${esc(bq)}" aria-label="Search badges">
  <select id="bcat" aria-label="Category">${opt(-1, 'All categories', bcat)}${C.map((c, k) => opt(k, c, bcat)).join('')}</select>
  <select id="bstat" aria-label="Status">${[['unlocked', 'Unlocked'], ['equipped', 'Equipped'], ['locked', 'Locked'], ['all', 'All 53']].map(([v, l]) => opt(v, l, bstat)).join('')}</select></div>
- <div class="grid" id="blist">${list.map(card).join('') || '<p class="hint">No badges match.</p>'}</div>`;
+ <div class="grid" id="blist">${list.map(i => badgeCard(i)).join('') || '<p class="hint">No badges match.</p>'}</div>`;
 }
+
+function badgeCard(i, inSheet) {
+ const r = plan.c.r, m = plan.c.m, hi = S.h - 69;
+  const b = B[i], cap = b.cap[hi] ?? 0;
+  const reqs = b.req.map(q => `<tr><td>${esc(A[q[0]])} <small class="why">(${r[q[0]]})</small></td>${[1, 2, 3, 4].map(t => `<td class="${q[t] <= 99 && r[q[0]] >= q[t] ? 'pass' : ''}">${q[t] > 99 ? '–' : q[t]}</td>`).join('')}</tr>`).join('');
+  const next = m[i] < 4 && S.h >= b.lo && S.h <= b.hi ? b.req.filter(q => q[m[i] + 1] <= 99 && r[q[0]] < q[m[i] + 1]).map(q => esc(A[q[0]]) + ' ' + q[m[i] + 1]).join(b.all ? ' and ' : ' or ') : '';
+  return `<section class="card"><div class="row" style="padding-top:0">${medal(m[i], m[i] ? null : '–')}<div class="nm"><b>${bname(i)}</b><small>${C[b.c]} · ${S.h < b.lo || S.h > b.hi ? 'not available at ' + E.ft(S.h) : m[i] ? tc(m[i]) + ' on this build' : 'locked'}${plan.equip[i] ? ' · equipped' : ''}</small></div>${inSheet ? '' : pinSelect(i, m[i])}</div>
+  <p class="hint" style="color:var(--ink)">${esc(b.d)}</p>
+  ${next ? `<p class="hint">Next tier (${tc(m[i] + 1)}) needs ${next}.</p>` : ''}
+  ${impact(i)}
+  <details${inSheet ? ' open' : ''}><summary>Requirements, costs and pairings</summary>
+  <div class="scroll"><table class="req"><thead><tr><th>${b.req.length > 1 ? (b.all ? 'All of' : 'Any of') : 'Rating'}</th><th>B</th><th>S</th><th>G</th><th>HoF</th></tr></thead><tbody>${reqs}<tr><td>Tokens</td>${[1, 2, 3, 4].map(t => `<td>${b.cost[t]}</td>`).join('')}</tr></tbody></table></div>
+  <p class="hint">Heights ${E.ft(b.lo)} to ${E.ft(b.hi)}. Best tier any build can reach at ${E.ft(S.h)}: ${tc(cap)} (GOAT builds can go past this). Pops as a fuse: Rec ${b.pops[0]}, 3v3 ${b.pops[1]}, 2v2 ${b.pops[2]}, 1v1 ${b.pops[3]}, max ${b.pops[4]} a possession.</p>
+  <p class="hint">Can boost ${b.to.length} reactions: ${b.to.map(j => esc(B[j].n)).join(', ')}.</p></details></section>`;
+}
+
+// ---------- floating stage tracker ----------
+const STAGES = [['Pick a build', 'Choose a GOAT build or make your own'], ['Setup', 'A few questions on how you play, your rewards and cap breakers'], ['Your loadout', 'Your best badges and tiers for your budget'], ['Fine-tune', 'Synergy pairs, cap breakers, pins and mode compare']];
+let stageOpen = false;
+const curStage = () => !S.chosen ? 0 : S.setup ? 1 : (S.tab === 'loadout' || S.tab === 'help') ? 2 : 3;
+function drawStage() {
+ let el = $('stage'); if (!el) { el = document.createElement('div'); el.id = 'stage'; el.className = 'stage'; document.body.appendChild(el); }
+ const c = curStage(), sub = c === 1 ? ` · <span>${SETUP_STEPS[S.setup - 1]}</span> (${S.setup}/${SETUP_STEPS.length})` : '';
+ el.innerHTML = `${stageOpen ? `<div class="stagepanel" id="stagepanel" role="dialog" aria-label="Your progress"><b class="sph">Your progress</b>${STAGES.map(([l, d], k) => `<button type="button" class="sp${k === c ? ' on' : k < c ? ' done' : ''}" data-stage="${k}"${k === 1 && !S.chosen ? ' disabled' : ''}><span class="sn">${k < c ? '✓' : k + 1}</span><span><b>${l}</b><small>${d}</small></span></button>`).join('')}<small class="why">Tap a stage to go to it.</small></div>` : ''}
+ <button type="button" class="stagebtn" id="stagebtn" aria-expanded="${stageOpen}" aria-controls="stagepanel"><span class="sdots" aria-hidden="true">${STAGES.map((x, k) => `<i class="${k === c ? 'on' : k < c ? 'done' : ''}"></i>`).join('')}</span><span>Stage ${c + 1} of ${STAGES.length}: <b>${STAGES[c][0]}</b>${sub}</span></button>`;
+}
+function goStage(k) {
+ stageOpen = false;
+ if (k === 0) { if (S.chosen) { pickOpen = true; S.setup = 0; render(); $('pickbtn')?.scrollIntoView({ block: 'start' }); } else { render(); document.querySelector('.goats')?.scrollIntoView({ block: 'start' }); } return; }
+ if (k === 1) { if (!S.setup) commit(() => { S.setup = firstStep(); }); else render(); document.querySelector('.setup')?.scrollIntoView(); return; }
+ if (k === 2) { if (S.setup) S.setup = 0; S.tab = 'loadout'; render(); $('secbtn')?.scrollIntoView(); return; }
+ if (S.setup) S.setup = 0; if (S.tab === 'loadout' || S.tab === 'help') S.tab = 'synergy'; secOpen = true; render(); $('secbtn')?.scrollIntoView({ block: 'start' });
+}
+
+// ---------- tested impact (nba2klab badge tests) ----------
+const TESTS = D.tests || {};
+const fmtN = (x, u) => (Math.round(x * 10) / 10) + (u === '%' ? '%' : u === 's' ? 's' : '%');
+function impactRows(v, u, lower, cur) {
+ const mx = Math.max(...v) || 1, base = v[0];
+ return `<div class="imp">${v.map((x, t) => { const dlt = Math.round((x - base) * 10) / 10, good = lower ? dlt < 0 : dlt > 0;
+  return `<div class="ir${t === cur ? ' on' : ''}"><span class="it">${t ? tc(t) : 'No badge'}${t === cur ? ' <small class="tag p">Yours</small>' : ''}</span><span class="ib"><i style="width:${Math.max(4, x / mx * 100)}%;background:var(--t${t})"></i></span><span class="iv">${fmtN(x, u)}</span><span class="id ${t ? (good ? 'up' : dlt ? 'dn' : '') : ''}">${t ? (dlt > 0 ? '+' : '') + dlt + (u === '%' ? ' pts' : u === 's' ? 's' : ' pts') : '–'}</span></div>`; }).join('')}</div>`;
+}
+function impact(i) {
+ const x = TESTS[B[i].n]; if (!x) return '';
+ const link = `<a href="https://www.nba2klab.com/badges/${x.slug}" target="_blank" rel="noopener">Full test on nba2klab</a>`;
+ if (!x.v) return `<p class="hint"><span>nba2klab has tested this badge in 2K27, but not as one number per tier.</span> ${link}</p>`;
+ const cur = plan ? (plan.role[i] ? plan.end[i] : plan.equip[i]) : 0;
+ return `<div class="impact"><h4>Tested impact <small class="why">· nba2klab</small></h4><p class="hint" style="margin:2px 0 8px"><b style="color:var(--ink)">${x.m}</b>${x.lower ? ' · lower is better' : ' · higher is better'}</p>${impactRows(x.v, x.u, x.lower, cur)}
+ ${x.v2 ? `<p class="hint" style="margin:10px 0 6px"><b style="color:var(--ink)">${x.v2[0]}</b></p>${impactRows(x.v2[1], x.u, x.lower, cur)}` : ''}
+ <p class="hint" style="margin-top:8px"><span>${x.how}.</span> <span>Numbers are averages from nba2klab's test, so real games vary.</span> ${link}</p></div>`;
+}
+function openSheet(title, html, focusSel) {
+ helpSheet?.remove();
+ const o = document.createElement('div'); o.className = 'helpsheet'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', title);
+ o.innerHTML = `<div class="wrap"><div class="hshead"><h2>${title}</h2><button type="button" class="btn" data-act="helpclose">Close</button></div>${html}</div>`;
+ document.body.appendChild(o); helpSheet = o; document.body.style.overflow = 'hidden';
+ const t = focusSel && o.querySelector(focusSel); if (t) setTimeout(() => t.scrollIntoView({ block: 'start' }), 30);
+ o.querySelector('[data-act="helpclose"]').focus({ preventScroll: true });
+}
+function openBadge(i) { openSheet(esc(B[i].n), badgeCard(i, true)); }
 
 // ---------- build ----------
 function build() {
@@ -276,6 +325,7 @@ const HELP = [
   ['Read your loadout.', 'Everything is worked out again straight away when you change anything.'],
   ['Switch builds any time.', 'Tap the player card at the top. The Section menu under it moves between the parts of the planner.'],
   ['Start over.', 'Tap Start over at the top to clear the current build and go back to the start screen. Undo brings it back.'],
+  ['Stage tracker.', 'The bar floating at the bottom shows which stage you are at. Tap it to see what each stage is for and jump to one.'],
   ['Opening the app.', 'It always opens on the start screen. Continue where you left off reopens the last build you had open, and your saved builds are listed there too.']]],
  ['setup', 'The setup questions', [
   'Picking a build opens a few questions. You can go back, skip the rest, or answer them all again later from Build & budget.',
@@ -304,6 +354,10 @@ const HELP = [
   ['More badges or Fewer, higher tiers.', 'Choose whether to spread tokens across more badges or put them into fewer badges at higher tiers.'],
   ['Unlocked but benched.', 'Badges your ratings unlock that didn\'t make the cut.'],
   ['Copy loadout.', 'Copies the loadout as text to paste anywhere.']]],
+ ['impact', 'Tested impact', [
+  'Tap any badge name to open its details. Badges marked Tested show results from nba2klab\'s 2K27 badge tests: the same play repeated hundreds of times at every badge level, such as 200 shots through the green window.',
+  'Each tier shows the measured number and the change from no badge, and your current tier is marked. Use it to see where a tier is worth the tokens, for example when Bronze already gives most of the gain.',
+  'They are averages from controlled tests, so real games vary. Badges without a 2K27 test show requirements and pairings only.']],
  ['pins', 'Pins and Never', [
   'Every badge row has a menu on the right. Pick a tier to pin the badge at that tier, or Never to keep it out. Everything else is picked again around your choice.',
   'Pins show as tags on the badge. Clear pins on the Loadout puts everything back to automatic.']],
@@ -352,14 +406,7 @@ function filterGuide() {
  const h = $('hnone'); if (h) h.hidden = n > 0;
 }
 function help() { return `<section class="card" style="margin-bottom:14px"><h2>How it works</h2><p class="hint">What every part of Badge IQ does and what you can change. Tap a topic to open it. The How this works button on each screen jumps straight to its topic.</p></section>${guide(null)}`; }
-function openHelp(id) {
- helpSheet?.remove(); hq = '';
- const o = document.createElement('div'); o.className = 'helpsheet'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'How it works');
- o.innerHTML = `<div class="wrap"><div class="hshead"><h2>How it works</h2><button type="button" class="btn" data-act="helpclose">Close</button></div>${guide(id)}</div>`;
- document.body.appendChild(o); helpSheet = o; document.body.style.overflow = 'hidden';
- const t = o.querySelector('#help-' + id); if (t) setTimeout(() => t.scrollIntoView({ block: 'start' }), 30);
- o.querySelector('[data-act="helpclose"]').focus({ preventScroll: true });
-}
+function openHelp(id) { hq = ''; openSheet('How it works', guide(id), '#help-' + id); }
 function closeHelp() { helpSheet?.remove(); helpSheet = null; document.body.style.overflow = ''; }
 
 // ---------- render ----------
@@ -485,7 +532,8 @@ function finishSetup() {
  cook(() => { if (!custom) { S.plan = z(21); if (S.capN > 0) { const adv = planCaps(S.capN); S.plan = adv.plan.slice(); planned = sum(S.plan); } } cache = {}; render(); scrollTo(0, 0); },
   () => toast(custom ? 'Now enter your ratings from the game' : planned ? `Your loadout is ready, with ${planned} cap breaker${planned === 1 ? '' : 's'} planned` : 'Your loadout is ready'));
 }
-function render() {
+function render() { renderMain(); drawStage(); }
+function renderMain() {
  if (S.chosen && S.setup) { header(); $('tabs').style.display = 'none'; document.querySelector('.ctrls').style.display = 'none'; $('view').innerHTML = setup(); save(); return; }
  if (!S.chosen) { const f = document.activeElement?.id; header(); $('view').innerHTML = iosTip() + `<div class="helpbar">${helpBtn('start')}</div>` + welcome(); if (f === 'pq') { const el = $('pq'); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); } save(); return; }
  const y = scrollY, f = document.activeElement?.id;
@@ -527,6 +575,9 @@ document.addEventListener('click', e => {
  const t = e.target.closest('button'); if (!t) return;
  const d = t.dataset;
  if (d.help) { openHelp(d.help); return; }
+ if (d.badge !== undefined) { openBadge(+d.badge); return; }
+ if (t.id === 'stagebtn') { stageOpen = !stageOpen; drawStage(); return; }
+ if (d.stage !== undefined) { goStage(+d.stage); return; }
  if (d.act === 'helpclose') { closeHelp(); return; }
  if (d.pop || d.unpop) { const k = B[+(d.pop || d.unpop)].n; pc[k] = Math.max(0, (pc[k] || 0) + (d.pop ? 1 : -1)); savePc(); render(); return; }
  if (t.id === 'pickbtn') { pickOpen = !pickOpen; render(); if (pickOpen) $('pq').focus(); return; }
@@ -586,7 +637,7 @@ document.addEventListener('click', e => {
  if (a === 'newgame') { pc = {}; savePc(); render(); toast('Pop counts reset'); }
  if (a === 'import') { try { const st = readCode($('code').value); commit(() => { S = { ...st, saves: S.saves, tab: 'loadout' }; }); toast('Build loaded'); } catch (err) { toast("That code didn't work"); } }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && helpSheet) { closeHelp(); return; } if (e.key === 'Escape' && secOpen) { secOpen = false; render(); $('secbtn').focus(); return; } if (e.key === 'Escape' && pickOpen) { pickOpen = false; render(); $('pickbtn').focus(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && stageOpen) { stageOpen = false; drawStage(); $('stagebtn').focus(); return; } if (e.key === 'Escape' && helpSheet) { closeHelp(); return; } if (e.key === 'Escape' && secOpen) { secOpen = false; render(); $('secbtn').focus(); return; } if (e.key === 'Escape' && pickOpen) { pickOpen = false; render(); $('pickbtn').focus(); } });
 $('undo').addEventListener('click', () => { if (!hist.length) return; const saves = S.saves || []; S = JSON.parse(hist.pop()); if (!((S.saves || []).length > saves.length)) S.saves = saves; renaming = -1; cache = {}; render(); });
 document.addEventListener('change', e => {
  const t = e.target, d = t.dataset;
@@ -615,6 +666,7 @@ document.addEventListener('input', e => {
 });
 addEventListener('claude:export', e => e.detail.setRows?.('#view', B.map((b, i) => ({ Badge: b.n, Category: C[b.c], Tier: plan ? T[plan.equip[i]] : '', Role: plan ? ({ F: 'Fuse', R: 'Reaction' })[plan.role[i]] || '' : '' }))));
 (() => { let app = ''; try { app = window.BadgeIQApp ? window.BadgeIQApp.version() : ''; } catch (e) { } const p = document.createElement('p'); p.id = 'ver'; p.innerHTML = `Badge IQ 27 · version ${VERSION} (${RELEASED})${app ? ' · Android app ' + esc(app) : ''} · <a id="report" href="${REPO}/issues/new" target="_blank" rel="noopener">Report wrong data or a bug</a> · <a href="${REPO}" target="_blank" rel="noopener">Source code (MIT)</a>`; $('foot').appendChild(p); })();
+document.addEventListener('click', e => { if (stageOpen && !e.target.closest('#stage')) { stageOpen = false; drawStage(); } }, true);
 document.addEventListener('click', e => { const a = e.target.closest('#report'); if (a) a.href = reportLink(); }, true);
 if (/^#b=/.test(location.hash)) { try { const st = readCode(location.hash); hist.push(JSON.stringify(S)); S = { ...st, saves: S.saves, tab: 'loadout', chosen: true }; setTimeout(() => toast('Shared build loaded. Tap undo to go back.'), 300); } catch (e) { setTimeout(() => toast("That share link didn't work"), 300); } try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
 render();

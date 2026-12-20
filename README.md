@@ -10,7 +10,7 @@
     <th>📱 iPhone / iPad</th>
   </tr>
   <tr>
-    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.1.apk"><b>Download the app (APK, v2.1)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
+    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.2.apk"><b>Download the app (APK, v2.2)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
     <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/"><b>Open in Safari</b></a><br><sub>Then tap Share → Add to Home Screen</sub></td>
   </tr>
 </table>
@@ -40,7 +40,7 @@ Pick a build and answer a few quick questions (game mode and playstyle, how many
 
 ### 🤖 Android phones and tablets
 
-1. On your phone, open **[BadgeIQ27-v2.1.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.1.apk)**. It downloads the app.
+1. On your phone, open **[BadgeIQ27-v2.2.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.2.apk)**. It downloads the app.
 2. Tap the downloaded file. If Android asks, allow installs from your browser or Files app.
 3. Open **Badge IQ** from your home screen.
 
@@ -90,13 +90,14 @@ Spotted a wrong tier, token cost or pop count? Use **Report wrong data or a bug*
 | `src/` | `head.html` + `data.json` + `lang.json` + `i18n.js` + `engine.js` + `ui.js`. Translations live in `lang.json`: English text as the key, with `{}` for numbers and names |
 | `tools/build.py` | Builds `index.html` from `src/` (and signs it with `--sign KEY.pem`) |
 | `tools/refresh_data.py` | Re-downloads the data from nba2klab and 2KMyPLAYER and lists what changed. `--write` saves it |
+| `tools/fetch_tests.py` | Re-downloads nba2klab's 2K27 badge test results (Tested impact). `--write` saves them |
 | `tests/run.mjs` | Data checks, the tier engine against 2KMyPLAYER's 1,537 GOAT badge tiers, and optimiser budget checks. `node tests/run.mjs` |
 | `tests/ui.cjs` | Browser smoke test with Playwright |
 | `manifest.webmanifest`, `sw.js`, icons | Install and offline support |
 | `android/` | The Android wrapper and `build.sh` |
-| `BadgeIQ27-v2.1.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
+| `BadgeIQ27-v2.2.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
 
-**After a game patch:** run `python3 tools/refresh_data.py`, check the listed changes, then run it with `--write`, run the tests, rebuild and release.
+**After a game patch:** run `python3 tools/refresh_data.py`, check the listed changes, then run it with `--write`, run `python3 tools/fetch_tests.py --write` for new badge tests, run the tests, rebuild and release.
 
 **To release:** keep one version number everywhere (the tests check this). Bump `VERSION` in `src/ui.js`, run `python3 tools/build.py --sign KEY.pem`, bump the cache name in `sw.js`, and for app changes bump `versionCode`/`versionName` in `android/AndroidManifest.xml` and `version.json`, update the APK link in this README, then run `android/build.sh`. The page-signing key and APK keystore are kept out of the repo. A page pushed without a matching `index.html.sig` still works on the web, but Android app 1.3+ ignores it and keeps its last good copy.
 
