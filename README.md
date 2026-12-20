@@ -4,10 +4,18 @@
 
 <p align="center"><b>The best badge loadout, synergy pairs and cap breakers for any 2K27 build, worked out for how you play.</b></p>
 
-<p align="center">
-  <a href="https://nmeaden.github.io/badge-iq-27/"><b>Open the web app</b></a> ·
-  <a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.3.apk"><b>Download the Android APK (v1.3)</b></a>
-</p>
+<table align="center">
+  <tr>
+    <th>🤖 Android</th>
+    <th> iPhone / iPad</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.3.apk"><b>Download the app (APK, v1.3)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
+    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/"><b>Open in Safari</b></a><br><sub>Then tap Share → Add to Home Screen</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>On a computer? <a href="https://nmeaden.github.io/badge-iq-27/">Use it in your browser</a>. No install needed.</sub></p>
 
 ---
 
@@ -29,13 +37,32 @@ Pick a build, a game mode and a playstyle. Badge IQ works out the strongest load
 
 ## Install it
 
-**Android (web app).** Open the web app in Chrome, tap the menu, then **Install app** (or **Add to home screen**).
+### 🤖 Android phones and tablets
 
-**iPhone or iPad.** Open the web app in Safari, tap **Share**, then **Add to Home Screen**. It opens full screen, works offline and updates itself. (Apple doesn't allow sideloading app files like the APK without a paid developer account, so the Home Screen app is the iPhone version.)
+1. On your phone, open **[BadgeIQ27-v1.3.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.3.apk)**. It downloads the app.
+2. Tap the downloaded file. If Android asks, allow installs from your browser or Files app.
+3. Open **Badge IQ** from your home screen.
 
-**Android (APK).** Download `BadgeIQ27-v1.3.apk` on your phone (`BadgeIQ27.apk` is always the latest version too) and open it. When Android asks, allow installs from your browser or files app.
+From then on, the app updates itself. Planner changes arrive when you open it with internet, and it asks you before installing a new app version. Your saved builds are kept. ([BadgeIQ27.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27.apk) is always the latest version as well.)
 
-Every version works offline once installed, and both update themselves. The web app and the Android app fetch the newest planner whenever they open with internet. The Android app also tells you when a new APK is out. See [CHANGELOG.md](CHANGELOG.md) for what's changed.
+Rather not install an APK? Open the [web app](https://nmeaden.github.io/badge-iq-27/) in Chrome, tap **⋮**, then **Install app** (or **Add to home screen**).
+
+###  iPhone and iPad
+
+The APK file does **not** work on iPhone. Apple doesn't allow app files to be installed outside the App Store, so the iPhone version is a Home Screen web app:
+
+1. Open **[nmeaden.github.io/badge-iq-27](https://nmeaden.github.io/badge-iq-27/)** in **Safari**.
+2. Tap the **Share** button (the square with an arrow pointing up).
+3. Scroll down and tap **Add to Home Screen**, then **Add**.
+4. Open **Badge IQ** from your Home Screen.
+
+It opens full screen like an app, works offline and updates itself.
+
+### 💻 Computer
+
+Just open the [web app](https://nmeaden.github.io/badge-iq-27/) in any browser. In Chrome or Edge, you can also install it from the install icon in the address bar.
+
+See [CHANGELOG.md](CHANGELOG.md) for what's changed.
 
 ## Where the data comes from
 
