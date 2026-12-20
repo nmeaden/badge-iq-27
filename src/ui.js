@@ -1,0 +1,305 @@
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const E = ENGINE(D), B = D.badges, A = D.attrs, C = D.cats, G = D.goats;
+const T = ['Off', 'Bronze', 'Silver', 'Gold', 'Hall of Fame', 'Legend'], TS = ['Off', 'B', 'S', 'G', 'H', 'L'];
+const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
+const GROUPS = [[0, 1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13, 14], [15, 16], [17, 18, 19, 20]];
+const TABS = [['loadout', 'Loadout'], ['synergy', 'Synergy'], ['caps', 'Cap breakers'], ['modes', 'Mode compare'], ['badges', 'All badges'], ['build', 'Build & budget']];
+const KEY = 'badgeiq27';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const z = n => Array(n).fill(0);
+const sum = E.sum;
+
+function fromGoat(gi, keep = {}) {
+ const g = G[gi];
+ return { v: 1, g: gi, custom: false, mode: keep.mode ?? 0, style: keep.style ?? 0, style2: keep.style2 ?? -1, quality: keep.quality ?? false,
+  h: g.h, r: g.r.slice(), steps: g.steps.map(s => s.slice()), done: z(21), plan: z(21), slots: g.slots.slice(), tokens: g.tokens.slice(),
+  bonusS: keep.bonusS ?? 0, bonusT: keep.bonusT ?? 0, p1: keep.p1 ?? 4, p2: keep.p2 ?? 0, pins: {}, pairs: [], capN: keep.capN ?? 5, tab: keep.tab || 'loadout', capMode: 'plan', saves: keep.saves || [] };
+}
+const styleFor = p => ({ PG: 0, SG: 0, SF: 5, PF: 9, C: 7 })[p];
+function blankCustom(keep) {
+ const s = fromGoat(G.findIndex(g => g.name.startsWith('Kawhi')), keep);
+ return { ...s, g: -1, custom: true, r: z(21).map(() => 70), steps: z(21).map(() => []), name: 'My build' };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+const hot = window.claude?.hot;
+if (hot?.data?.S) S = hot.data.S;
+if (!S || S.v !== 1) { const i = G.findIndex(g => g.name.startsWith('Shai')); S = fromGoat(i); S.style = 0; }
+const hist = [];
+let plan = null, cache = {};
+let bq = '', bcat = -1, bstat = 'unlocked', gq = '', pickOpen = false, pq = '', ppos = 'All';
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+hot?.snapshot?.(() => ({ S }));
+function commit(fn) { hist.push(JSON.stringify(S)); if (hist.length > 60) hist.shift(); fn(); cache = {}; render(); }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
+
+const medal = (t, label) => `<span class="medal g${t}" style="--glow:var(--t${t})" title="${T[t]}"><svg viewBox="0 0 34 38" width="34" height="38" aria-hidden="true"><path d="M17 1 32 9.5v19L17 37 2 28.5v-19Z" fill="var(--t${t})"/><path d="M17 5 28.5 11.5v15L17 33 5.5 26.5v-15Z" fill="none" stroke="#fff" stroke-opacity=".45"/></svg><span>${label ?? TS[t]}</span></span>`;
+const tc = t => `<span class="tc" style="color:var(--t${t})">${T[t]}</span>`;
+const opt = (v, l, cur) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`;
+const bname = i => esc(B[i].n);
+const buildName = () => S.custom ? (S.name || 'Custom build') : G[S.g].name;
+
+function pinSelect(i, m) {
+ const cur = S.pins[B[i].n] ?? 'a';
+ let o = opt('a', 'Auto', cur) + opt(-1, 'Never', cur);
+ for (let t = 1; t <= m; t++) o += opt(t, 'Pin ' + T[t], cur);
+ return `<select data-pin="${i}" aria-label="Preference for ${bname(i)}">${o}</select>`;
+}
+
+function compute() { plan = E.optimise(S); return plan; }
+
+// ---------- header ----------
+function header() {
+ const g = S.custom ? null : G[S.g];
+ const rr = E.ratings(S), avg = GROUPS.map(g => Math.round(g.reduce((a, i) => a + rr[i], 0) / g.length));
+ const ends = plan ? plan.end : [], cnt = t => ends.filter(x => x === t).length;
+ $('who').innerHTML = `<button class="pickbtn" type="button" id="pickbtn" aria-expanded="${pickOpen}" aria-controls="picker"><span class="pos">${g ? g.pos : 'MY'}</span><span><b>${esc(buildName())}</b><small>${g ? esc('"' + g.nick + '" · ') : 'Custom · '}${E.ft(S.h)}${g ? ' · ' + g.w + ' lbs · ' + E.ft(g.ws) + ' span' : ''}</small></span><span class="chev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+ <div class="cbars">${C.map((c, k) => `<div class="cbar"><small>${c}<b>${avg[k]}</b></small><i><span style="width:${(avg[k] - 25) / .74}%;background:var(--c${k})"></span></i></div>`).join('')}</div>
+ <div class="tierline">${[5, 4, 3, 2].map(t => `<span>${medal(t)}${cnt(t)}<small>${['', '', 'Silver', 'Gold', 'HoF', 'Legend'][t]}</small></span>`).join('')}</div>`;
+ const pk = $('picker'); pk.hidden = !pickOpen;
+ if (pickOpen) {
+  const list = G.map((x, i) => [x, i]).filter(([x]) => (ppos === 'All' || x.pos === ppos) && (x.name + ' ' + x.nick).toLowerCase().includes(pq.toLowerCase()));
+  pk.innerHTML = `<div class="filters"><div class="seg pos" role="group" aria-label="Position">${['All', ...POS].map(p => `<button type="button" data-ppos="${p}" aria-pressed="${ppos === p}">${p}</button>`).join('')}</div>
+  <input class="search" id="pq" type="search" placeholder="Search GOAT builds" value="${esc(pq)}" aria-label="Search GOAT builds">
+  <button class="btn ${S.custom ? '' : 'ghost'}" type="button" data-act="custom">Custom build</button><button class="btn ghost" type="button" data-act="closepick">Close</button></div>
+  <div class="goats">${list.map(([x, i]) => `<button type="button" class="goat" data-goat="${i}" aria-pressed="${!S.custom && S.g === i}"><b>${esc(x.name)}</b><small>${x.pos} · "${esc(x.nick)}" · ${E.ft(x.h)}</small></button>`).join('') || '<p class="hint">No builds match.</p>'}</div>`;
+ }
+ $('modes').innerHTML = E.MODES.map((m, k) => `<button type="button" data-mode="${k}" aria-pressed="${S.mode === k}">${m}</button>`).join('');
+ $('style').innerHTML = E.STYLES.map((s, k) => opt(k, s[0], S.style)).join('');
+ $('style2').innerHTML = opt(-1, 'Nothing', S.style2) + E.STYLES.map((s, k) => k === S.style ? '' : opt(k, s[0], S.style2)).join('');
+ $('tabs').innerHTML = TABS.map(([id, l]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${S.tab === id}"><span>${l}</span></button>`).join('');
+ $('undo').disabled = !hist.length; $('undo').style.opacity = hist.length ? 1 : .5;
+}
+
+// ---------- loadout ----------
+function badgeRow(i, p) {
+ const m = p.c.m[i], t = p.equip[i], role = p.role[i];
+ let sub, tags = '';
+ if (role === 'F') { sub = `${tc(t)} natural, ${tc(p.start[i])} all game`; tags = `<span class="tag f">Fuse +${p.boost[i]}</span>`; }
+ else if (role === 'R') { sub = `${tc(t)}, then ${tc(p.end[i])} after ${p.popsOf[i]} fuse pops`; tags = `<span class="tag r">React +${p.boost[i]}</span>`; }
+ else if (t) sub = t < m ? `${tc(t)} of ${tc(m)} possible` : `${tc(t)}, the highest it unlocks`;
+ else sub = `Benched · up to ${tc(m)}`;
+ if (S.pins[B[i].n] != null) tags += `<span class="tag p">${S.pins[B[i].n] < 0 ? 'Never' : 'Pinned'}</span>`;
+ const cost = role === 'F' ? `0<small>free</small>` : t ? `${B[i].cost[t]}<small>tokens</small>` : '';
+ return `<div class="row">${medal(role ? p.end[i] : t || 0, t ? null : '–')}<div class="nm"><b>${bname(i)}${tags}</b><small>${sub}</small></div><div class="cost">${cost}</div>${pinSelect(i, m)}</div>`;
+}
+function loadout() {
+ const p = plan, eq = p.equip.filter(Boolean).length;
+ const legend = p.end.filter(t => t === 5).length, hof = p.end.filter(t => t >= 4).length;
+ const stats = [[eq, 'badges equipped', 'var(--ink)'], [`${sum(p.spend[1])}/${sum(p.total[1])}`, 'tokens spent', 'var(--ink)'], [p.saved, 'tokens saved by fuses', 'var(--blue2)'], [hof, 'Hall of Fame or better', 'var(--t4)'], [legend, 'Legend in game', 'var(--t5)']];
+ const cats = C.map((cn, c) => {
+  const rows = B.map((b, i) => i).filter(i => B[i].c === c && p.equip[i]).sort((a, b) => p.end[b] - p.end[a] || p.equip[b] - p.equip[a]);
+  const bench = B.map((b, i) => i).filter(i => B[i].c === c && !p.equip[i] && p.c.m[i]);
+  const [es, et] = p.alloc[c] || [0, 0], ts = p.total[0][c] || 1, tt = p.total[1][c] || 1;
+  return `<section class="card cat" style="--cc:var(--c${c})"><h3><span class="ct">${cn}</span><small>${p.spend[0][c]}/${p.total[0][c]} slots · ${p.spend[1][c]}/${p.total[1][c]} tokens</small></h3>
+  <div class="bar" title="Slots"><i style="width:${(p.spend[0][c] - Math.min(es, p.spend[0][c])) / ts * 100}%"></i><i class="b" style="width:${Math.min(es, p.spend[0][c]) / ts * 100}%"></i></div>
+  <div class="bar" title="Tokens"><i style="width:${Math.max(0, p.spend[1][c] - et) / tt * 100}%"></i><i class="b" style="width:${Math.min(et, p.spend[1][c]) / tt * 100}%"></i></div>
+  <div class="barl"><span>Slots, then tokens</span><span>${es || et ? `Bonus here: +${es} slot${es === 1 ? '' : 's'}, +${et} token${et === 1 ? '' : 's'}` : 'No bonus here'}</span></div>
+  ${rows.map(i => badgeRow(i, p)).join('') || '<p class="hint">Nothing equipped in this category.</p>'}
+  ${bench.length ? `<details><summary>Unlocked but benched (${bench.length})</summary>${bench.map(i => badgeRow(i, p)).join('')}</details>` : ''}</section>`;
+ }).join('');
+ return `${warnings()}<div class="stats">${stats.map(([n, l, col]) => `<div class="stat"><span class="num" style="color:${col}">${n}</span><small>${l}</small></div>`).join('')}</div>
+ <div class="btns"><div class="seg" role="group" aria-label="Fill style">${[['More badges', false], ['Fewer, higher tiers', true]].map(([l, q]) => `<button type="button" data-quality="${q}" aria-pressed="${S.quality === q}">${l}</button>`).join('')}</div>
+ <button class="btn ghost" type="button" data-act="copy">Copy loadout</button><button class="btn ghost" type="button" data-act="clearpins">Clear pins</button></div>
+ <p class="hint">Built for ${esc(E.STYLES[S.style][0])}${S.style2 >= 0 ? ' with some ' + esc(E.STYLES[S.style2][0]) : ''} in ${E.MODES[S.mode]}. ${sum(S.plan) ? `Includes ${sum(S.plan)} planned cap breaker${sum(S.plan) === 1 ? '' : 's'}. ` : ''}Set any badge to Never or pin a tier and everything else is re-picked around it. Blue in the bars is bonus slots and tokens.</p>
+ <div class="grid">${cats}</div>`;
+}
+function warnings() { return plan.warn.length ? `<div class="card" style="border:2px solid var(--bad);margin-bottom:14px">${plan.warn.map(esc).join('<br>')}</div>` : ''; }
+
+// ---------- synergy ----------
+function synergy() {
+ const p = plan, n = p.pairs.length;
+ const elig = B.map((b, i) => i).filter(i => p.c.m[i] > 0).sort((a, b) => B[a].n.localeCompare(B[b].n));
+ const cards = p.pairs.map((pr, k) => {
+  const b = p.c.boosts[k], manual = (S.pairs || [])[k];
+  if (!pr) return `<section class="card"><h3>Pair ${k + 1} · +${b}</h3><p class="hint">No pair adds value with this budget. Pick one yourself below.</p>${pairSelects(k, null, elig)}</section>`;
+  const f = pr.f, t = pr.t, pops = p.c.pops[f], cap = p.c.cap[f];
+  return `<section class="card"><h3 style="display:flex;justify-content:space-between">Pair ${k + 1} · +${b}<small class="why">${manual ? 'Your pick' : 'Auto-picked'}</small></h3>
+  <div class="pair" style="margin-top:10px">
+   <div class="side">${medal(p.start[f])}<div><b>${bname(f)}</b><br><small class="why">Fuse · ${tc(p.equip[f])} → ${tc(p.start[f])} from tip-off · costs 0 tokens</small></div></div>
+   <div class="arrow">${pops} pops<small>in ${E.MODES[S.mode]}, max ${cap} a possession</small></div>
+   <div class="side">${t >= 0 ? medal(p.end[t]) + `<div><b>${bname(t)}</b><br><small class="why">Reaction · ${tc(p.equip[t])} → ${tc(p.end[t])} after the fuse pops ${pops} times</small></div>` : '<div class="why">No reaction badge fits this budget.</div>'}</div>
+  </div>${pairSelects(k, pr, elig)}</section>`;
+ }).join('');
+ return `${warnings()}<section class="card" style="margin-bottom:14px"><h2>Synergy pairs</h2>
+ <p class="hint">Each pair is a fuse badge that is boosted all game for free, and a reaction badge that is boosted once the fuse has popped enough times. Both take a normal badge slot. Most players have six +1 pairs and two +2 pairs at most.</p>
+ <div class="flds" style="max-width:520px"><label class="fld">+1 pairs<select id="p1">${[0, 1, 2, 3, 4, 5, 6].map(v => opt(v, v, S.p1)).join('')}</select></label>
+ <label class="fld">+2 pairs<select id="p2">${[0, 1, 2].map(v => opt(v, v, S.p2)).join('')}</select></label>
+ <div class="fld">Tokens saved<span class="num" style="font-size:40px;color:var(--ink)">${p.saved}</span></div></div>
+ ${(S.pairs || []).some(Boolean) ? '<div class="btns"><button class="btn ghost" type="button" data-act="autopairs">Auto-pick every pair</button></div>' : ''}</section>
+ ${n ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr))">${cards}</div>` : '<p class="hint">Add a pair above to start.</p>'}
+ <p class="hint">Pop counts are BuilderLab's community estimates via 2K Film Room. The optimiser values a reaction by how much of a game it spends boosted, so fuses that pop fast are preferred.</p>`;
+}
+function pairSelects(k, pr, elig) {
+ const f = pr ? pr.f : -1, t = pr ? pr.t : -1;
+ const used = new Set(plan.pairs.flatMap((p, j) => p && j !== k ? [p.f, p.t] : []));
+ const fo = opt('a', 'Auto', (S.pairs[k] ? f : 'a')) + elig.filter(i => !used.has(i)).map(i => opt(i, B[i].n, S.pairs[k] ? f : 'a')).join('');
+ const ro = f >= 0 ? opt(-1, 'None', t) + B[f].to.filter(i => plan.c.m[i] > 0 && !used.has(i)).sort((a, b) => B[a].n.localeCompare(B[b].n)).map(i => opt(i, B[i].n, t)).join('') : '';
+ return `<div class="flds" style="margin-top:8px"><label class="fld">Fuse<select data-fuse="${k}">${fo}</select></label>${f >= 0 ? `<label class="fld">Reaction<select data-react="${k}">${ro}</select></label>` : ''}</div>`;
+}
+
+// ---------- cap breakers ----------
+function caps() {
+ const r = E.ratings(S), adv = cache.adv || (cache.adv = E.advise(S, Math.max(0, S.capN - sum(S.plan))));
+ const planned = sum(S.plan), applied = sum(S.done);
+ const sug = adv.moves.length ? adv.moves.map(mv => `<div class="sug"><span class="inc">+${sum(Object.values(mv.inc))}</span><div><b>${Object.entries(mv.inc).map(([i, k]) => esc(A[i]) + ' +' + k).join(', ')}</b><br><small class="why">${mv.gains.length ? mv.gains.map(([j, t]) => tc(t) + ' ' + bname(j)).join(' · ') : 'Raises ratings toward the next tier'}</small></div></div>`).join('') : '<p class="hint">No more cap breakers would change this loadout.</p>';
+ const rows = GROUPS.map((g, c) => `<section class="card"><h3>${C[c]}</h3>${g.map(i => {
+  const st = S.steps[i], d = S.done[i], pl = S.plan[i];
+  const btns = st.map((v, k) => { const cls = k < d ? 'done' : k < d + pl ? 'plan' : ''; const to = Math.min(99, S.r[i] + sum(st.slice(0, k + 1))); return `<button type="button" class="step ${cls}" data-step="${i}:${k}" aria-label="${esc(A[i])} step ${k + 1} to ${to}">+${v}<small>${to}</small></button>`; }).join('');
+  return `<div class="caprow"><div class="hd"><b>${esc(A[i])}</b><span>${d + pl ? S.r[i] + ' → ' : ''}<b>${r[i]}</b></span></div><div class="steps">${btns || '<small class="why">No cap steps on this build</small>'}<button type="button" class="step" data-editsteps="${i}" aria-label="Edit ${esc(A[i])} cap steps">Edit</button></div></div>`;
+ }).join('')}</section>`).join('');
+ return `<div class="grid"><section class="card"><h2>What to buy next</h2>
+ <div class="flds" style="margin:10px 0"><label class="fld">Cap breakers to plan<input id="capN" type="number" min="0" max="100" value="${S.capN}"></label><div class="fld">Planned<span class="num" style="font-size:40px;color:var(--ink)">${planned}</span></div><div class="fld">Applied in game<span class="num" style="font-size:40px;color:var(--ink)">${applied}</span></div></div>
+ ${sug}
+ <div class="btns">${adv.moves.length ? '<button class="btn or" type="button" data-act="applyadv">Add these to my plan</button>' : ''}${planned ? '<button class="btn ghost" type="button" data-act="clearplan">Clear plan</button>' : ''}</div>
+ <p class="hint">Each suggestion is tested against the full loadout, synergy pairs included, and picked for the most value per cap breaker. Cap breakers are permanent in game, and specialization ones must go into that category or Free Throw.</p></section>
+ <section class="card"><h3>Tapping a step marks it as</h3><div class="btns">${[['plan', 'Planned'], ['done', 'Applied in game']].map(([v, l]) => `<button type="button" class="btn ${S.capMode === v ? '' : 'ghost'}" data-capmode="${v}">${l}</button>`).join('')}</div>
+ <p class="hint">Blue steps are planned, white ones are already applied. Steps come from nba2klab's GOAT data. On a custom build, use Edit to type the steps from your New Cap screen, such as 3,2,2,1.</p></section></div>
+ <h2 style="margin:22px 0 10px">Cap steps by attribute</h2><div class="grid">${rows}</div>`;
+}
+
+// ---------- modes ----------
+function modes() {
+ const res = cache.modes || (cache.modes = [0, 1, 2, 3].map(m => E.optimise({ ...S, mode: m })));
+ const ids = B.map((b, i) => i).filter(i => res.some(p => p.equip[i])).sort((a, b) => B[a].c - B[b].c || B[a].n.localeCompare(B[b].n));
+ const cell = (p, i) => { if (!p.equip[i]) return ''; const r = p.role[i]; return `${tc(p.equip[i])}${r === 'F' ? ' · fuse → ' + tc(p.start[i]) : r === 'R' ? ' · react → ' + tc(p.end[i]) : ''}`; };
+ const pairs = res.map((p, m) => `<section class="card"><h3>${E.MODES[m]}</h3>${p.pairs.filter(Boolean).map(pr => `<div class="row"><div class="nm"><b>${bname(pr.f)} → ${pr.t >= 0 ? bname(pr.t) : 'none'}</b><small>+${pr.b} · ${p.c.pops[pr.f]} pops</small></div></div>`).join('') || '<p class="hint">No pairs.</p>'}</section>`).join('');
+ const diff = ids.filter(i => new Set(res.map(p => cell(p, i))).size > 1).length;
+ return `<h2>${diff} of ${ids.length} badges change between modes</h2><p class="hint">Same build, playstyle and budget, re-optimised for each mode. Pop counts and team badges (passing, off-ball, help defence) change what's worth a slot.</p>
+ <div class="grid" style="margin:14px 0">${pairs}</div>
+ <div class="scroll card"><table class="stack"><thead><tr><th>Badge</th>${E.MODES.map(m => `<th>${m}</th>`).join('')}</tr></thead><tbody>${ids.map(i => `<tr><td><b>${bname(i)}</b><br><small class="why">${C[B[i].c]}</small></td>${res.map(p => `<td class="tier">${cell(p, i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+// ---------- all badges ----------
+function badges() {
+ const r = plan.c.r, m = plan.c.m, hi = S.h - 69;
+ const list = B.map((b, i) => i).filter(i => (bcat < 0 || B[i].c === bcat) && B[i].n.toLowerCase().includes(bq.toLowerCase()) && (bstat === 'all' || (bstat === 'unlocked' ? m[i] > 0 : bstat === 'equipped' ? plan.equip[i] : m[i] === 0)));
+ const card = i => {
+  const b = B[i], cap = b.cap[hi] ?? 0;
+  const reqs = b.req.map(q => `<tr><td>${esc(A[q[0]])} <small class="why">(${r[q[0]]})</small></td>${[1, 2, 3, 4].map(t => `<td class="${q[t] <= 99 && r[q[0]] >= q[t] ? 'pass' : ''}">${q[t] > 99 ? '–' : q[t]}</td>`).join('')}</tr>`).join('');
+  const next = m[i] < 4 && S.h >= b.lo && S.h <= b.hi ? b.req.filter(q => q[m[i] + 1] <= 99 && r[q[0]] < q[m[i] + 1]).map(q => esc(A[q[0]]) + ' ' + q[m[i] + 1]).join(b.all ? ' and ' : ' or ') : '';
+  return `<section class="card"><div class="row" style="padding-top:0">${medal(m[i], m[i] ? null : '–')}<div class="nm"><b>${bname(i)}</b><small>${C[b.c]} · ${S.h < b.lo || S.h > b.hi ? 'not available at ' + E.ft(S.h) : m[i] ? tc(m[i]) + ' on this build' : 'locked'}${plan.equip[i] ? ' · equipped' : ''}</small></div>${pinSelect(i, m[i])}</div>
+  <p class="hint" style="color:var(--ink)">${esc(b.d)}</p>
+  ${next ? `<p class="hint">Next tier (${tc(m[i] + 1)}) needs ${next}.</p>` : ''}
+  <details><summary>Requirements, costs and pairings</summary>
+  <div class="scroll"><table class="req"><thead><tr><th>${b.req.length > 1 ? (b.all ? 'All of' : 'Any of') : 'Rating'}</th><th>B</th><th>S</th><th>G</th><th>HoF</th></tr></thead><tbody>${reqs}<tr><td>Tokens</td>${[1, 2, 3, 4].map(t => `<td>${b.cost[t]}</td>`).join('')}</tr></tbody></table></div>
+  <p class="hint">Heights ${E.ft(b.lo)} to ${E.ft(b.hi)}. Best tier any build can reach at ${E.ft(S.h)}: ${tc(cap)} (GOAT builds can go past this). Pops as a fuse: Rec ${b.pops[0]}, 3v3 ${b.pops[1]}, 2v2 ${b.pops[2]}, 1v1 ${b.pops[3]}, max ${b.pops[4]} a possession.</p>
+  <p class="hint">Can boost ${b.to.length} reactions: ${b.to.map(j => esc(B[j].n)).join(', ')}.</p></details></section>`;
+ };
+ return `<div class="filters"><input class="search" id="bq" type="search" placeholder="Search badges" value="${esc(bq)}" aria-label="Search badges">
+ <select id="bcat" aria-label="Category">${opt(-1, 'All categories', bcat)}${C.map((c, k) => opt(k, c, bcat)).join('')}</select>
+ <select id="bstat" aria-label="Status">${[['unlocked', 'Unlocked'], ['equipped', 'Equipped'], ['locked', 'Locked'], ['all', 'All 53']].map(([v, l]) => opt(v, l, bstat)).join('')}</select></div>
+ <div class="grid" id="blist">${list.map(card).join('') || '<p class="hint">No badges match.</p>'}</div>`;
+}
+
+// ---------- build ----------
+function build() {
+ const r = S.r;
+ const goats = POS.map(p => {
+  const gs = G.map((g, i) => [g, i]).filter(([g]) => g.pos === p && (g.name + ' ' + g.nick).toLowerCase().includes(gq.toLowerCase()));
+  return gs.length ? `<h3 style="margin:14px 0 8px">${p}</h3><div class="goats">${gs.map(([g, i]) => `<button type="button" class="goat" data-goat="${i}" aria-pressed="${!S.custom && S.g === i}"><b>${esc(g.name)}</b><small>"${esc(g.nick)}" · ${E.ft(g.h)} · Season ${g.season}</small></button>`).join('')}</div>` : '';
+ }).join('');
+ const heights = Array.from({ length: 20 }, (_, k) => 69 + k);
+ const att = GROUPS.map((g, c) => `<section class="card"><h3>${C[c]}</h3>${g.map(i => `<div class="att"><label for="r${i}">${esc(A[i])}${S.done[i] + S.plan[i] ? ` <small>+${E.ratings(S)[i] - r[i]} from cap breakers</small>` : ''}</label><input id="r${i}" type="number" min="25" max="99" value="${r[i]}" data-rating="${i}"></div>`).join('')}</section>`).join('');
+ const bud = C.map((c, k) => `<div class="budget"><b>${c}</b><input id="sl${k}" type="number" min="0" max="12" value="${S.slots[k]}" data-slot="${k}" aria-label="${c} slots"><input id="tk${k}" type="number" min="0" max="40" value="${S.tokens[k]}" data-token="${k}" aria-label="${c} tokens"></div>`).join('');
+ const saves = (S.saves || []).map((s, k) => `<div class="row"><div class="nm"><b>${esc(s.label)}</b><small>${esc(s.when)}</small></div><button class="btn ghost" type="button" data-load="${k}">Load</button><button class="btn ghost" type="button" data-del="${k}">Delete</button></div>`).join('');
+ return `<div class="grid">
+ <section class="card"><h2>Budget</h2><p class="hint">Badge slots and tokens per category, from your badge screen. GOAT builds start with their in-game base.</p>
+ <div class="budget"><span class="why">Category</span><span class="why">Slots</span><span class="why">Tokens</span></div>${bud}
+ <div class="budget" style="margin-top:10px"><b>Bonus (any category)</b><input id="bS" type="number" min="0" max="12" value="${S.bonusS}" data-bonus="S" aria-label="Bonus slots"><input id="bT" type="number" min="0" max="12" value="${S.bonusT}" data-bonus="T" aria-label="Bonus tokens"></div>
+ <p class="hint">Bonus slots and tokens from rewards are placed in whichever categories gain the most.</p>
+ ${S.custom ? '' : '<div class="btns"><button class="btn ghost" type="button" data-act="resetbud">Reset to template</button></div>'}</section>
+ <section class="card"><h2>Your builds</h2>
+ <div class="flds"><label class="fld">Name<input id="svname" type="text" value="${esc(buildName())}" maxlength="40"></label></div>
+ <div class="btns"><button class="btn" type="button" data-act="save">Save this build</button><button class="btn ghost" type="button" data-act="share">Copy share code</button></div>
+ ${saves || '<p class="hint">Saved builds stay in this browser.</p>'}
+ <label class="fld" style="margin-top:10px">Paste a share code<textarea id="code" placeholder="Paste a Badge IQ code here"></textarea></label>
+ <div class="btns"><button class="btn ghost" type="button" data-act="import">Load code</button></div></section></div>
+ <section class="card" style="margin-top:14px"><h2>Pick a build</h2>
+ <div class="filters" style="margin-top:10px"><input class="search" id="gq" type="search" placeholder="Search GOAT builds" value="${esc(gq)}" aria-label="Search GOAT builds"><button class="btn ${S.custom ? '' : 'ghost'}" type="button" data-act="custom">Custom build</button></div>
+ ${goats}</section>
+ <section style="margin-top:14px"><div class="flds" style="max-width:420px;margin-bottom:12px"><label class="fld">Height<select id="height">${heights.map(h => opt(h, E.ft(h), S.h)).join('')}</select></label></div>
+ <p class="hint">${S.custom ? 'Type your ratings from the game.' : 'Changing a GOAT rating or height makes a what-if version; GOAT builds are fixed in game.'} These are ratings before cap breakers.</p><div class="attrs">${att}</div></section>`;
+}
+
+// ---------- render ----------
+const VIEWS = { loadout, synergy, caps, modes, badges, build };
+function render() {
+ const y = scrollY, f = document.activeElement?.id;
+ compute(); header();
+ $('view').innerHTML = VIEWS[S.tab]();
+ if (f && $(f) && /^(bq|gq|pq)$/.test(f)) { const el = $(f); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); }
+ scrollTo(0, y); save();
+}
+
+function copyText(text, msg) { navigator.clipboard?.writeText(text).then(() => toast(msg), () => toast('Copy was blocked. Select and copy it yourself.')); }
+function loadoutText() {
+ const p = plan; let s = `${buildName()} · ${E.STYLES[S.style][0]} · ${E.MODES[S.mode]}\n`;
+ C.forEach((c, k) => { const ids = B.map((b, i) => i).filter(i => B[i].c === k && p.equip[i]); if (ids.length) s += `\n${c} (${p.spend[1][k]}/${p.total[1][k]} tokens)\n` + ids.map(i => `- ${B[i].n}: ${T[p.equip[i]]}${p.role[i] === 'F' ? ` (fuse, ${T[p.start[i]]} all game)` : p.role[i] === 'R' ? ` (react, ${T[p.end[i]]} after pops)` : ''}`).join('\n') + '\n'; });
+ s += '\nPairs:\n' + p.pairs.filter(Boolean).map(pr => `- ${B[pr.f].n} → ${pr.t >= 0 ? B[pr.t].n : 'none'} (+${pr.b})`).join('\n');
+ return s + '\n\nMade with Badge IQ 27';
+}
+function shareCode() { const { saves, tab, ...rest } = S; return 'BIQ1.' + btoa(unescape(encodeURIComponent(JSON.stringify(rest)))); }
+
+document.addEventListener('click', e => {
+ const t = e.target.closest('button'); if (!t) return;
+ const d = t.dataset;
+ if (t.id === 'pickbtn') { pickOpen = !pickOpen; render(); if (pickOpen) $('pq').focus(); return; }
+ if (d.ppos) { ppos = d.ppos; render(); return; }
+ if (d.act === 'closepick') { pickOpen = false; render(); $('pickbtn').focus(); return; }
+ if (d.tab) { S.tab = d.tab; render(); scrollTo(0, 0); return; }
+ if (d.mode) return commit(() => S.mode = +d.mode);
+ if (d.quality) return commit(() => S.quality = d.quality === 'true');
+ if (d.goat) return commit(() => { pickOpen = false; S = fromGoat(+d.goat, { ...S, tab: S.tab === 'build' ? 'loadout' : S.tab }); toast(G[+d.goat].name + ' loaded'); });
+ if (d.capmode) { S.capMode = d.capmode; render(); return; }
+ if (d.step) return commit(() => {
+  const [i, k] = d.step.split(':').map(Number), n = k + 1;
+  if (S.capMode === 'done') { S.done[i] = S.done[i] === n ? k : n; S.plan[i] = Math.min(S.plan[i], S.steps[i].length - S.done[i]); }
+  else if (n > S.done[i]) { const want = n - S.done[i]; S.plan[i] = S.plan[i] === want ? want - 1 : want; }
+ });
+ if (d.editsteps) { const i = +d.editsteps; const box = t.closest('.caprow'); if (box.querySelector('input')) return; box.insertAdjacentHTML('beforeend', `<div class="flds" style="margin-top:6px"><label class="fld">Steps for ${esc(A[i])}<input id="st${i}" type="text" inputmode="numeric" value="${S.steps[i].join(',')}" data-steps="${i}"></label></div>`); $('st' + i).focus(); return; }
+ if (d.load) return commit(() => { const s = S.saves[+d.load]; S = { ...JSON.parse(s.state), saves: S.saves, tab: 'loadout' }; toast(s.label + ' loaded'); });
+ if (d.del) return commit(() => S.saves.splice(+d.del, 1));
+ const a = d.act;
+ if (a === 'copy') copyText(loadoutText(), 'Loadout copied');
+ if (a === 'clearpins') commit(() => S.pins = {});
+ if (a === 'autopairs') commit(() => S.pairs = []);
+ if (a === 'applyadv') commit(() => { S.plan = cache.adv.plan.slice(); toast('Added to your plan'); });
+ if (a === 'clearplan') commit(() => S.plan = z(21));
+ if (a === 'resetbud') commit(() => { S.slots = G[S.g].slots.slice(); S.tokens = G[S.g].tokens.slice(); });
+ if (a === 'custom') commit(() => { pickOpen = false; S = { ...blankCustom(S), saves: S.saves }; toast('Custom build: type your ratings and budget'); });
+ if (a === 'save') commit(() => { const label = ($('svname').value || buildName()).trim(); if (S.custom) S.name = label; const { saves, ...rest } = S; S.saves = [{ label, when: 'Saved ' + new Date().toLocaleString(), state: JSON.stringify(rest) }, ...(S.saves || []).filter(x => x.label !== label)].slice(0, 20); toast('Saved'); });
+ if (a === 'share') copyText(shareCode(), 'Share code copied');
+ if (a === 'import') { const v = ($('code').value || '').trim(); try { if (!v.startsWith('BIQ1.')) throw 0; const st = JSON.parse(decodeURIComponent(escape(atob(v.slice(5))))); if (st.v !== 1 || !Array.isArray(st.r)) throw 0; commit(() => { S = { ...st, saves: S.saves, tab: 'loadout' }; }); toast('Build loaded'); } catch (err) { toast("That code didn't work"); } }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pickOpen) { pickOpen = false; render(); $('pickbtn').focus(); } });
+$('undo').addEventListener('click', () => { if (!hist.length) return; const saves = S.saves; S = JSON.parse(hist.pop()); S.saves = saves; cache = {}; render(); });
+document.addEventListener('change', e => {
+ const t = e.target, d = t.dataset;
+ if (t.id === 'style') return commit(() => { S.style = +t.value; if (S.style2 === S.style) S.style2 = -1; });
+ if (t.id === 'style2') return commit(() => S.style2 = +t.value);
+ if (d.pin) return commit(() => { const n = B[+d.pin].n; if (t.value === 'a') delete S.pins[n]; else S.pins[n] = +t.value; });
+ if (d.fuse) return commit(() => { const k = +d.fuse; S.pairs = S.pairs || []; S.pairs[k] = t.value === 'a' ? null : [B[+t.value].n, null]; });
+ if (d.react) return commit(() => { const k = +d.react, pr = plan.pairs[k]; S.pairs[k] = [B[pr.f].n, +t.value >= 0 ? B[+t.value].n : 'none']; });
+ if (t.id === 'p1' || t.id === 'p2') return commit(() => { S[t.id] = +t.value; S.pairs = []; });
+ if (t.id === 'capN') return commit(() => S.capN = Math.max(0, Math.min(100, +t.value | 0)));
+ if (t.id === 'height') return commit(() => S.h = +t.value);
+ if (d.rating) return commit(() => S.r[+d.rating] = Math.max(25, Math.min(99, +t.value | 0)));
+ if (d.slot) return commit(() => S.slots[+d.slot] = Math.max(0, Math.min(12, +t.value | 0)));
+ if (d.token) return commit(() => S.tokens[+d.token] = Math.max(0, Math.min(40, +t.value | 0)));
+ if (d.bonus) return commit(() => S['bonus' + d.bonus] = Math.max(0, Math.min(12, +t.value | 0)));
+ if (d.steps) return commit(() => { const i = +d.steps; S.steps[i] = t.value.split(/[^0-9]+/).filter(Boolean).map(Number).filter(x => x > 0 && x < 40).slice(0, 5); S.done[i] = Math.min(S.done[i], S.steps[i].length); S.plan[i] = Math.min(S.plan[i], S.steps[i].length - S.done[i]); });
+ if (t.id === 'bcat') { bcat = +t.value; render(); }
+ if (t.id === 'bstat') { bstat = t.value; render(); }
+});
+document.addEventListener('input', e => {
+ if (e.target.id === 'bq') { bq = e.target.value; render(); }
+ if (e.target.id === 'gq') { gq = e.target.value; render(); }
+ if (e.target.id === 'pq') { pq = e.target.value; render(); }
+});
+addEventListener('claude:export', e => e.detail.setRows?.('#view', B.map((b, i) => ({ Badge: b.n, Category: C[b.c], Tier: plan ? T[plan.equip[i]] : '', Role: plan ? ({ F: 'Fuse', R: 'Reaction' })[plan.role[i]] || '' : '' }))));
+render();
+}
