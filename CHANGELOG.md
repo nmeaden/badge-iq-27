@@ -2,6 +2,9 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 1.5.1 (20 Dec 2026)
+- The "which cap breakers have you applied?" answers now show the attribute boost (+2, +4 …) and the rating it gives, instead of step counts.
+
 ## 1.5 (20 Dec 2026)
 - **"How many cap breakers do you have?"** is now the first setup question. Badge IQ plans the best way to spend them before showing your loadout. Add more any time with the +1 / +5 / +10 buttons on the Cap breakers section.
 - **Section menu.** The sideways-scrolling tabs are replaced by one clear menu button that shows where you are. Tap it for a list of every section with a one-line description.

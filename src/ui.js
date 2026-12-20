@@ -8,7 +8,7 @@ const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every catego
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '1.5', RELEASED = '20 Dec 2026';
+const VERSION = '1.5.1', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -283,9 +283,9 @@ function setup() {
   const has = A.map((a, i) => i).filter(i => S.steps[i].length);
   body = `<h2>How many cap breakers do you have?</h2><p class="hint">Count the unused cap breakers in your inventory. Badge IQ will plan the best way to spend them. You can add more later on the Cap breakers tab.</p>
   ${capStepper(true)}
-  <h2 style="margin-top:22px">Which have you already applied?</h2><p class="hint">For each rating, tap how many cap breaker steps you've already used on this build in the game. Leave it on 0 if you haven't used any.</p>
+  <h2 style="margin-top:22px">Which have you already applied?</h2><p class="hint">For each rating, tap how much you've already raised it with cap breakers in the game (the big number is the boost, the small one is the rating it gives). Leave it on None if you haven't used any.</p>
   <div class="btns" style="margin-bottom:6px"><button class="btn ghost" type="button" data-act="cbnone">I haven't used any</button></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))">${GROUPS.map((g, c) => { const rows = g.filter(i => has.includes(i)); return rows.length ? `<section class="card"><h3>${C[c]}</h3>${rows.map(i => `<div class="caprow"><div class="hd"><b>${esc(A[i])}</b><span><b>${Math.min(99, S.r[i] + sum(S.steps[i].slice(0, S.done[i])))}</b></span></div>${segNum('data-cbv', 0, S.steps[i].length, S.done[i], n => n ? n + (n === 1 ? ' step' : ' steps') : 'None', n => i + ':' + n)}</div>`).join('')}</section>` : ''; }).join('') || '<p class="hint">This build has no cap steps yet. You can add them later on the Cap breakers tab.</p>'}</div>`;
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))">${GROUPS.map((g, c) => { const rows = g.filter(i => has.includes(i)); return rows.length ? `<section class="card"><h3>${C[c]}</h3>${rows.map(i => `<div class="caprow"><div class="hd"><b>${esc(A[i])}</b><span><b>${Math.min(99, S.r[i] + sum(S.steps[i].slice(0, S.done[i])))}</b></span></div>${segNum('data-cbv', 0, S.steps[i].length, S.done[i], n => { const c = sum(S.steps[i].slice(0, n)); return `${n ? '+' + c : 'None'}<small class="to">${Math.min(99, S.r[i] + c)}</small>`; }, n => i + ':' + n)}</div>`).join('')}</section>` : ''; }).join('') || '<p class="hint">This build has no cap steps yet. You can add them later on the Cap breakers tab.</p>'}</div>`;
  } else if (st === 2) {
   body = `<h2>How many synergy slots do you have?</h2><p class="hint">Look at your badge screen in the game. Each synergy slot holds one fuse and reaction pair. Most players unlock +1 slots first; +2 slots come from a specialization quest and Legend rep.</p>
   <div class="flds" style="grid-template-columns:1fr;max-width:560px"><div class="fld">+1 synergy slots${segNum('data-sp1', 0, 6, S.p1)}</div><div class="fld">+2 synergy slots${segNum('data-sp2', 0, 2, S.p2)}</div></div>`;
