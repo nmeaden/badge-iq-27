@@ -503,11 +503,11 @@ const E = ENGINE(D), B = D.badges, A = D.attrs, C = D.cats, G = D.goats;
 const T = ['Off', 'Bronze', 'Silver', 'Gold', 'Hall of Fame', 'Legend'], TS = ['Off', 'B', 'S', 'G', 'H', 'L'];
 const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const GROUPS = [[0, 1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13, 14], [15, 16], [17, 18, 19, 20]];
-const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every category, for the slots and tokens you have'], ['synergy', 'Synergy', 'Which fuse and reaction badges to pair, and what each pair boosts'], ['pops', 'Pop counter', 'Tap to count fuse pops during a game and see when reactions kick in'], ['caps', 'Cap breakers', 'Which cap breakers to use next, and the ones you\'ve already applied'], ['modes', 'Mode compare', 'How your best loadout changes between Rec, 3v3, 2v2 and 1v1'], ['badges', 'All badges', 'Every badge with its requirements, costs, height limits and pop counts'], ['build', 'Build & budget', 'Ratings, height, badge slots and tokens, plus saving and sharing builds']];
+const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every category, for the slots and tokens you have'], ['synergy', 'Synergy', 'Which fuse and reaction badges to pair, and what each pair boosts'], ['pops', 'Pop counter', 'Tap to count fuse pops during a game and see when reactions kick in'], ['caps', 'Cap breakers', 'Which cap breakers to use next, and the ones you\'ve already applied'], ['modes', 'Mode compare', 'How your best loadout changes between Rec, 3v3, 2v2 and 1v1'], ['badges', 'All badges', 'Every badge with its requirements, costs, height limits and pop counts'], ['build', 'Build & budget', 'Edit your attributes and height, badge slots and tokens, and save, share or switch builds']];
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '1.6.1', RELEASED = '20 Dec 2026';
+const VERSION = '1.6.2', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -731,7 +731,9 @@ function build() {
  const att = GROUPS.map((g, c) => `<section class="card"><h3>${C[c]}</h3>${g.map(i => `<div class="att"><label for="r${i}">${esc(A[i])}${S.done[i] + S.plan[i] ? ` <small>+${E.ratings(S)[i] - r[i]} from cap breakers</small>` : ''}</label><input id="r${i}" type="number" min="25" max="99" value="${r[i]}" data-rating="${i}"></div>`).join('')}</section>`).join('');
  const bud = C.map((c, k) => `<div class="budget"><b>${c}</b><input id="sl${k}" type="number" min="0" max="12" value="${S.slots[k]}" data-slot="${k}" aria-label="${c} slots"><input id="tk${k}" type="number" min="0" max="40" value="${S.tokens[k]}" data-token="${k}" aria-label="${c} tokens"></div>`).join('');
  const saves = (S.saves || []).map((s, k) => `<div class="row"><div class="nm"><b>${esc(s.label)}</b><small>${esc(s.when)}</small></div><button class="btn ghost" type="button" data-load="${k}">Load</button><button class="btn ghost" type="button" data-del="${k}">Delete</button></div>`).join('');
- return `<div class="grid">
+ return `<section><h2>Attributes</h2><div class="flds" style="max-width:420px;margin-bottom:12px"><label class="fld">Height<select id="height">${heights.map(h => opt(h, E.ft(h), S.h)).join('')}</select></label></div>
+ <p class="hint">${S.custom ? 'Type your ratings from the game.' : 'Changing a GOAT rating or height makes a what-if version; GOAT builds are fixed in game.'} These are ratings before cap breakers.</p><div class="attrs">${att}</div></section>
+ <div class="grid" style="margin-top:14px">
  <section class="card"><h2>Budget</h2><p class="hint">Badge slots and tokens per category, from your badge screen. GOAT builds start with their in-game base.</p>
  <div class="budget"><span class="why">Category</span><span class="why">Slots</span><span class="why">Tokens</span></div>${bud}
  <div class="budget" style="margin-top:10px"><b>Bonus (any category)</b><input id="bS" type="number" min="0" max="12" value="${S.bonusS}" data-bonus="S" aria-label="Bonus slots"><input id="bT" type="number" min="0" max="12" value="${S.bonusT}" data-bonus="T" aria-label="Bonus tokens"></div>
@@ -745,9 +747,7 @@ function build() {
  <div class="btns"><button class="btn ghost" type="button" data-act="import">Load code</button></div></section></div>
  <section class="card" style="margin-top:14px"><h2>Pick a build</h2>
  <div class="filters" style="margin-top:10px"><input class="search" id="gq" type="search" placeholder="Search GOAT builds" value="${esc(gq)}" aria-label="Search GOAT builds"><button class="btn ${S.custom ? '' : 'ghost'}" type="button" data-act="custom">Custom build</button></div>
- ${goats}</section>
- <section style="margin-top:14px"><div class="flds" style="max-width:420px;margin-bottom:12px"><label class="fld">Height<select id="height">${heights.map(h => opt(h, E.ft(h), S.h)).join('')}</select></label></div>
- <p class="hint">${S.custom ? 'Type your ratings from the game.' : 'Changing a GOAT rating or height makes a what-if version; GOAT builds are fixed in game.'} These are ratings before cap breakers.</p><div class="attrs">${att}</div></section>`;
+ ${goats}</section>`;
 }
 
 // ---------- render ----------
@@ -856,7 +856,7 @@ document.addEventListener('click', e => {
  if (t.id === 'pickbtn') { pickOpen = !pickOpen; render(); if (pickOpen) $('pq').focus(); return; }
  if (d.ppos) { ppos = d.ppos; render(); return; }
  if (d.act === 'closepick') { pickOpen = false; render(); $('pickbtn').focus(); return; }
- if (t.id === 'secbtn') { secOpen = !secOpen; render(); return; }
+ if (t.id === 'secbtn') { secOpen = !secOpen; render(); if (secOpen) $('secbtn').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
  if (d.tab) { S.tab = d.tab; secOpen = false; render(); $('secbtn')?.scrollIntoView(); return; }
  if (d.mode) return commit(() => S.mode = +d.mode);
  if (d.quality) return commit(() => S.quality = d.quality === 'true');

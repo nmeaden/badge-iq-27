@@ -2,6 +2,10 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 1.6.2 (20 Dec 2026)
+- **Fixed:** on phones the Section menu opened below the bottom of the screen, so it looked like nothing happened. Opening it now scrolls it into view.
+- **Attributes first.** Build & budget now starts with your height and attributes, then budget, saves and build picker.
+
 ## 1.6.1 (20 Dec 2026)
 - **Fixed:** the Section menu opened behind the page, so its list couldn't be tapped. It now opens in place, pushing the page down.
 - **Android app:** steadier on tablets (split screen and resizing), and the update pop-up no longer tries to appear while the app is closing.
