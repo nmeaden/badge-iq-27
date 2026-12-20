@@ -2,6 +2,9 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 1.9 (20 Dec 2026)
+- **Your role on the court.** A new setup step after "How you play" asks how you play each area: rebounding (offensive boards, defensive boards, or both), defense (on the ball, inside and rim, or both), finishing (dunks, layups and floaters, post moves), shooting (catch and shoot, off the dribble, quick no-dip release, deep range) and playmaking (ball handler, passer, off the ball). Each area also has "Not much". Badge IQ favours the badges for what you pick and goes easy on the rest. "Fill in typical" suggests answers for the build's position, and any area left blank goes by your playstyle. Suggested by a tester.
+
 ## 1.8 (20 Dec 2026)
 - **Build specialization rewards.** Setup has a new step: pick your specialization (Finishing, Shooting, Playmaking, Defense, Rebounding or Physicals) and the highest goal you've completed. Every discipline gives the same badge rewards (from nba2klab): goal 7 is 1 bonus slot and 4 bonus tokens, goal 8 is 1 bonus slot and 5 bonus tokens, goal 9 is 2 cap breakers for that discipline, goal 10 is a +2 synergy slot for that discipline. Badge IQ fills these into the bonus, cap breaker and synergy answers without counting them twice.
 - Specialization cap breakers are planned only on that discipline's ratings or Free Throw, and the specialization +2 synergy slot only fuses a badge from that discipline. The setup also shows whether the build meets the specialization's unlock rule.

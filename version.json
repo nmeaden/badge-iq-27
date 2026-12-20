@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "1.8",
-  "apk": "BadgeIQ27-v1.8.apk",
-  "notes": "Setup now asks about your build specialization and counts its rewards: bonus slots and tokens, cap breakers and the +2 synergy slot."
+  "versionCode": 11,
+  "versionName": "1.9",
+  "apk": "BadgeIQ27-v1.9.apk",
+  "notes": "New setup step: your role on the court. Pick offensive or defensive boards, on-ball or inside defense, how you finish, shoot and handle, and Badge IQ tunes the badges to match."
 }

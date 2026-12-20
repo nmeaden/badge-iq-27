@@ -74,6 +74,17 @@ D.goats.forEach((g, gi) => {
     ok(a.plan.every((v, i) => !v || allow.includes(i)) && a.plan.reduce((x, y) => x + y) <= 2, `${g.name}: ${D.cats[sp]} cap breakers stay in ${D.cats[sp]}`);
   }
 });
+// 3c. role answers: picking defensive boards favours defensive rebounding badges over offensive ones, and "Not much" drops an area
+{
+  const st0 = { style: 8, style2: -1, mode: 0 }, w0 = E.weights(st0), wd = E.weights({ ...st0, focus: { reb: '1' } }), wn = E.weights({ ...st0, focus: { sht: 'none' } });
+  const I = n => E.idx[n];
+  ok(wd[I('Boxout Boss')] >= w0[I('Boxout Boss')] && wd[I('Crasher')] < w0[I('Crasher')] && wd[I('Breaker')] < wd[I('Possession Closer')], 'defensive boards favour Boxout Boss and Possession Closer over Crasher and Breaker');
+  ok(wn[I('Set and Fire')] < w0[I('Set and Fire')] + 1e-9 && wn[I('Deadeye')] <= w0[I('Deadeye')], '"Not much" shooting lowers shooting badges');
+  for (const [, , opts, shared] of E.AREAS) for (const n of [...opts.flatMap(o => o[1]), ...shared]) ok(E.idx[n] != null, 'role badge exists: ' + n);
+  const g = D.goats.find(x => x.pos === 'C'), base = { r: g.r, h: g.h, steps: g.steps, done: Array(21).fill(0), plan: Array(21).fill(0), slots: g.slots, tokens: g.tokens, bonusS: 4, bonusT: 4, p1: 4, p2: 0, mode: 0, style: 8, style2: -1, pins: {}, pairs: [] };
+  const o = E.optimise({ ...base, focus: { reb: '1' } }), o2 = E.optimise({ ...base, focus: { reb: '0' } });
+  ok((o.equip[I('Boxout Boss')] || o.equip[I('Possession Closer')]) && (o2.equip[I('Breaker')] || o2.equip[I('Crasher')]), g.name + ': rebounding answers change the loadout');
+}
 // 4. version numbers agree everywhere (app page, Android app, version.json, README download link)
 const V = readFileSync(new URL('src/ui.js', root), 'utf8').match(/const VERSION = '([^']+)'/)[1];
 const vj = JSON.parse(readFileSync(new URL('version.json', root)));

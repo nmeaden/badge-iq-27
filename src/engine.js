@@ -21,6 +21,27 @@ const ENGINE = (D) => {
   ['Two-way slasher', ['Posterizer','Layup Mixmaster','Interceptor','Challenger','Lightning Launch','Glove'], ['Physical Finisher','Aerial Wizard','Strong Handle','Ankle Braces','Pick Dodger','Off-Ball Pest'], ['Float Game','Handles for Days','Work Horse','Seatbelt','Flash']],
   ['All-rounder', [], [], []]
  ];
+ // Role questions: one per area, pick any options that fit (or "Not much"). Picked options' badges rise to at least 7,
+ // options left out drop to 30%, shared badges rise when anything is picked, and "Not much" drops the whole area to 30%.
+ const AREAS = [
+  ['reb', 'Rebounding', [['Offensive boards', ['Breaker', 'Crasher']], ['Defensive boards', ['Boxout Boss', 'Possession Closer']]], ['Sync Snatcher']],
+  ['def', 'Defense', [['On the ball', ['Challenger', 'Ankle Braces', 'Pick Dodger', 'Glove', 'Seatbelt', 'Immovable Enforcer']], ['Inside and rim', ['Paint Patroller', 'Post Lockdown', 'Wall Up', 'High-Flying Denier']]], ['Interceptor', 'Off-Ball Pest']],
+  ['fin', 'Finishing', [['Dunks', ['Posterizer', 'Rise Up', 'Aerial Wizard']], ['Layups and floaters', ['Layup Mixmaster', 'Float Game', 'Physical Finisher']], ['Post moves', ['Post Spin Catalyst', 'Hook Specialist', 'Post Powerhouse', 'Post Fade Phenom', 'Ghost Stepper']]], ['Paint Prodigy']],
+  ['sht', 'Shooting', [['Catch and shoot', ['Set and Fire', 'Static Middy']], ['Off the dribble and moving', ['Smooth Operator', 'Arc Cadence']], ['Quick, no-dip release', ['Quick Trigger']], ['Deep range', ['Limitless Range']]], ['Deadeye', 'Mini Marksman']],
+  ['pm', 'Playmaking', [['Ball handler', ['Ankle Assassin', 'Handles for Days', 'Strong Handle', 'Unpluckable', 'Lightning Launch', 'Pace']], ['Passer', ['Dimer', 'Versatile Visionary', 'Bail Out', 'Break Starter']], ['Off the ball', ['Slippery Off-Ball', 'Flash']]], []]
+ ];
+ function focusAdj(w, focus) {
+  if (!focus) return w;
+  const out = w.slice(), at = n => idx[n];
+  for (const [id, , opts, shared] of AREAS) {
+   const f = focus[id]; if (!f) continue;
+   if (f === 'none') { for (const [, l] of opts) for (const n of l) if (at(n) != null) out[at(n)] *= .3; for (const n of shared) if (at(n) != null) out[at(n)] *= .3; continue; }
+   const on = new Set(String(f).split(',').map(Number)); if (!on.size) continue;
+   opts.forEach(([, l], k) => { for (const n of l) { const i = at(n); if (i == null) continue; if (on.has(k)) out[i] = Math.max(out[i], 7); else out[i] *= .3; } });
+   for (const n of shared) if (at(n) != null) out[at(n)] = Math.max(out[at(n)], 7);
+  }
+  return out;
+ }
  const styleW = STYLES.map(([, a, b, c]) => B.map(x => a.includes(x.n) ? 10 : b.includes(x.n) ? 7 : c.includes(x.n) ? 4 : (STYLES.length && !a.length ? 5 : 1)));
  // Mode multipliers: badges that need team-mates count for little in 1v1 and a bit less in 2v2.
  const team = { 'Dimer': [1.1, 1, .8, .05], 'Versatile Visionary': [1.1, .9, .7, .05], 'Bail Out': [1.1, 1, .8, .05], 'Break Starter': [1.1, .85, .6, .05], 'Off-Ball Pest': [1.1, 1, .85, .1], 'Slippery Off-Ball': [1.1, 1, .85, .1], 'Pick Dodger': [1.1, 1, .9, .15], 'Interceptor': [1.1, 1, .9, .25], 'Sync Snatcher': [1, 1, .9, .3], 'Set and Fire': [1.05, 1, 1, .6], 'Paint Patroller': [1.05, 1, .9, .6] };
@@ -42,7 +63,7 @@ const ENGINE = (D) => {
 
  function weights(st) {
   const a = styleW[st.style], b = st.style2 >= 0 ? styleW[st.style2] : null, mm = modeMult(st.mode);
-  return B.map((x, i) => (b ? a[i] * .65 + b[i] * .35 : a[i]) * mm[i]);
+  return focusAdj(B.map((x, i) => (b ? a[i] * .65 + b[i] * .35 : a[i])), st.focus).map((v, i) => v * mm[i]);
  }
 
  // ---------- optimiser ----------
@@ -267,5 +288,5 @@ const ENGINE = (D) => {
   }
   return { plan: cur.plan, moves };
  }
- return { advise, B, A, idx, TV, MODES, STYLES, ft, sum, ratings, tierOf, tiers, weights, optimise, act, makeCtx, evaluate };
+ return { advise, B, A, idx, TV, MODES, STYLES, AREAS, ft, sum, ratings, tierOf, tiers, weights, optimise, act, makeCtx, evaluate };
 };
