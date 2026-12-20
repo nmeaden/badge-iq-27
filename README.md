@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://nmeaden.github.io/badge-iq-27/"><b>Open the web app</b></a> ·
-  <a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27.apk"><b>Download the Android APK</b></a>
+  <a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v1.3.apk"><b>Download the Android APK (v1.3)</b></a>
 </p>
 
 ---
@@ -33,7 +33,7 @@ Pick a build, a game mode and a playstyle. Badge IQ works out the strongest load
 
 **iPhone or iPad.** Open the web app in Safari, tap **Share**, then **Add to Home Screen**. It opens full screen, works offline and updates itself. (Apple doesn't allow sideloading app files like the APK without a paid developer account, so the Home Screen app is the iPhone version.)
 
-**Android (APK).** Download `BadgeIQ27.apk` on your phone and open it. When Android asks, allow installs from your browser or files app.
+**Android (APK).** Download `BadgeIQ27-v1.3.apk` on your phone (`BadgeIQ27.apk` is always the latest version too) and open it. When Android asks, allow installs from your browser or files app.
 
 Every version works offline once installed, and both update themselves. The web app and the Android app fetch the newest planner whenever they open with internet. The Android app also tells you when a new APK is out. See [CHANGELOG.md](CHANGELOG.md) for what's changed.
 
@@ -66,7 +66,7 @@ Spotted a wrong tier, token cost or pop count? Use **Report wrong data or a bug*
 | `tests/ui.cjs` | Browser smoke test with Playwright |
 | `manifest.webmanifest`, `sw.js`, icons | Install and offline support |
 | `android/` | The Android wrapper and `build.sh` |
-| `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK, the latest version number the app checks, release notes |
+| `BadgeIQ27-v1.3.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
 
 **After a game patch:** run `python3 tools/refresh_data.py`, check the listed changes, then run it with `--write`, run the tests, rebuild and release.
 
