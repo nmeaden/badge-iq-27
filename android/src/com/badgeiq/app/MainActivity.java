@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
                 if (!fresh.equals(old)) {
                     try (FileOutputStream out = new FileOutputStream(cached)) { out.write(fresh.getBytes("UTF-8")); }
                     runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
                         loadPage();
                         Toast.makeText(this, "Badge IQ updated to the latest version", Toast.LENGTH_SHORT).show();
                     });
@@ -91,12 +92,12 @@ public class MainActivity extends Activity {
                 String name = j.optString("versionName", "");
                 String notes = j.optString("notes", "");
                 String apk = SITE + j.optString("apk", "BadgeIQ27.apk");
-                runOnUiThread(() -> new AlertDialog.Builder(this)
+                runOnUiThread(() -> { if (isFinishing() || isDestroyed()) return; new AlertDialog.Builder(this)
                     .setTitle("New version " + name)
                     .setMessage((notes.isEmpty() ? "" : notes + "\n\n") + "Download it and tap the file to install over this one. Your saved builds stay.")
                     .setPositiveButton("Download", (d, w) -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(apk))); } catch (Exception e) { } })
                     .setNegativeButton("Later", null)
-                    .show());
+                    .show(); });
             }
         } catch (Exception e) { }
     }
