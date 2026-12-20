@@ -4,10 +4,11 @@ const E = ENGINE(D), B = D.badges, A = D.attrs, C = D.cats, G = D.goats;
 const T = ['Off', 'Bronze', 'Silver', 'Gold', 'Hall of Fame', 'Legend'], TS = ['Off', 'B', 'S', 'G', 'H', 'L'];
 const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const GROUPS = [[0, 1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13, 14], [15, 16], [17, 18, 19, 20]];
-const TABS = [['loadout', 'Loadout'], ['synergy', 'Synergy'], ['pops', 'Pop counter'], ['caps', 'Cap breakers'], ['modes', 'Mode compare'], ['badges', 'All badges'], ['build', 'Build & budget']];
+const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every category, for the slots and tokens you have'], ['synergy', 'Synergy', 'Which fuse and reaction badges to pair, and what each pair boosts'], ['pops', 'Pop counter', 'Tap to count fuse pops during a game and see when reactions kick in'], ['caps', 'Cap breakers', 'Which cap breakers to use next, and the ones you\'ve already applied'], ['modes', 'Mode compare', 'How your best loadout changes between Rec, 3v3, 2v2 and 1v1'], ['badges', 'All badges', 'Every badge with its requirements, costs, height limits and pop counts'], ['build', 'Build & budget', 'Ratings, height, badge slots and tokens, plus saving and sharing builds']];
+let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '1.4', RELEASED = '20 Dec 2026';
+const VERSION = '1.5', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -17,7 +18,7 @@ function fromGoat(gi, keep = {}) {
  const g = G[gi];
  return { v: 1, g: gi, custom: false, mode: keep.mode ?? 0, style: keep.style ?? 0, style2: keep.style2 ?? -1, quality: keep.quality ?? false,
   h: g.h, r: g.r.slice(), steps: g.steps.map(s => s.slice()), done: z(21), plan: z(21), slots: g.slots.slice(), tokens: g.tokens.slice(),
-  bonusS: keep.bonusS ?? 0, bonusT: keep.bonusT ?? 0, p1: keep.p1 ?? 4, p2: keep.p2 ?? 0, pins: {}, pairs: [], capN: keep.capN ?? 5, tab: keep.tab || 'loadout', capMode: 'plan', saves: keep.saves || [], chosen: true };
+  bonusS: keep.bonusS ?? 0, bonusT: keep.bonusT ?? 0, p1: keep.p1 ?? 4, p2: keep.p2 ?? 0, pins: {}, pairs: [], capN: keep.capN ?? 0, tab: keep.tab || 'loadout', capMode: 'plan', saves: keep.saves || [], chosen: true };
 }
 const styleFor = p => ({ PG: 0, SG: 0, SF: 5, PF: 9, C: 7 })[p];
 function blankCustom(keep) {
@@ -79,7 +80,9 @@ function header() {
  $('modes').innerHTML = E.MODES.map((m, k) => `<button type="button" data-mode="${k}" aria-pressed="${S.mode === k}">${m}</button>`).join('');
  $('style').innerHTML = E.STYLES.map((s, k) => opt(k, s[0], S.style)).join('');
  $('style2').innerHTML = opt(-1, 'Nothing', S.style2) + E.STYLES.map((s, k) => k === S.style ? '' : opt(k, s[0], S.style2)).join('');
- $('tabs').innerHTML = TABS.map(([id, l]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${S.tab === id}"><span>${l}</span></button>`).join('');
+ const cur = TABS.find(x => x[0] === S.tab) || TABS[0];
+ $('tabs').innerHTML = `<button type="button" class="secbtn" id="secbtn" aria-expanded="${secOpen}" aria-controls="seclist"><span class="lbl">Section</span><b>${cur[1]}</b><small>${esc(cur[2])}</small><span class="chev"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+ <div class="seclist" id="seclist"${secOpen ? '' : ' hidden'}>${TABS.map(([id, l, d]) => `<button type="button" data-tab="${id}" aria-current="${S.tab === id}"><b>${l}</b><small>${esc(d)}</small></button>`).join('')}</div>`;
  $('undo').disabled = !hist.length; $('undo').style.opacity = hist.length ? 1 : .5;
 }
 
@@ -175,7 +178,7 @@ function caps() {
   return `<div class="caprow"><div class="hd"><b>${esc(A[i])}</b><span>${d + pl ? S.r[i] + ' → ' : ''}<b>${r[i]}</b></span></div><div class="steps">${btns || '<small class="why">No cap steps on this build</small>'}<button type="button" class="step" data-editsteps="${i}" aria-label="Edit ${esc(A[i])} cap steps">Edit</button></div></div>`;
  }).join('')}</section>`).join('');
  return `<div class="grid"><section class="card"><h2>What to buy next</h2>
- <div class="flds" style="margin:10px 0"><label class="fld">Cap breakers to plan<input id="capN" type="number" min="0" max="100" value="${S.capN}"></label><div class="fld">Planned<span class="num" style="font-size:40px;color:var(--ink)">${planned}</span></div><div class="fld">Applied in game<span class="num" style="font-size:40px;color:var(--ink)">${applied}</span></div></div>
+ <div class="flds" style="margin:10px 0"><div class="fld" style="grid-column:1/-1">Cap breakers you have (unused)${capStepper(false)}</div><div class="fld">Planned<span class="num" style="font-size:40px;color:var(--ink)">${planned}</span></div><div class="fld">Applied in game<span class="num" style="font-size:40px;color:var(--ink)">${applied}</span></div></div>
  ${sug}
  <div class="btns">${adv.moves.length ? '<button class="btn or" type="button" data-act="applyadv">Add these to my plan</button>' : ''}${planned ? '<button class="btn ghost" type="button" data-act="clearplan">Clear plan</button>' : ''}</div>
  <p class="hint">Each suggestion is tested against the full loadout, synergy pairs included, and picked for the most value per cap breaker. Cap breakers are permanent in game, and specialization ones must go into that category or Free Throw.</p></section>
@@ -269,12 +272,18 @@ function iosTip() {
 // ---------- setup questions (after picking a build) ----------
 const SETUP_STEPS = ['Cap breakers', 'Synergy slots', 'Bonus badges'];
 function segNum(attr, from, to, cur, fmt = n => n, val = n => n) { let o = ''; for (let n = from; n <= to; n++) o += `<button type="button" ${attr}="${val(n)}" aria-pressed="${cur === n}">${fmt(n)}</button>`; return `<div class="seg wrap">${o}</div>`; }
+function capStepper(setup) {
+ const a = setup ? 'data-scap' : 'data-capadd';
+ return `<div class="stepper"><button type="button" class="btn ghost" ${a}="-1" aria-label="One fewer cap breaker">−</button><span class="num" aria-live="polite">${S.capN}</span><button type="button" class="btn ghost" ${a}="1" aria-label="One more cap breaker">+1</button><button type="button" class="btn ghost" ${a}="5">+5</button><button type="button" class="btn ghost" ${a}="10">+10</button>${S.capN ? `<button type="button" class="btn ghost" ${a}="-999">Reset</button>` : ''}</div>`;
+}
 function setup() {
  const st = S.setup, dots = SETUP_STEPS.map((l, k) => `<span class="dot${k + 1 === st ? ' on' : k + 1 < st ? ' done' : ''}">${k + 1}. ${l}</span>`).join('');
  let body = '';
  if (st === 1) {
   const has = A.map((a, i) => i).filter(i => S.steps[i].length);
-  body = `<h2>Which cap breakers have you applied?</h2><p class="hint">For each rating, tap how many cap breaker steps you've already used on this build in the game. Leave it on 0 if you haven't used any.</p>
+  body = `<h2>How many cap breakers do you have?</h2><p class="hint">Count the unused cap breakers in your inventory. Badge IQ will plan the best way to spend them. You can add more later on the Cap breakers tab.</p>
+  ${capStepper(true)}
+  <h2 style="margin-top:22px">Which have you already applied?</h2><p class="hint">For each rating, tap how many cap breaker steps you've already used on this build in the game. Leave it on 0 if you haven't used any.</p>
   <div class="btns" style="margin-bottom:6px"><button class="btn ghost" type="button" data-act="cbnone">I haven't used any</button></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))">${GROUPS.map((g, c) => { const rows = g.filter(i => has.includes(i)); return rows.length ? `<section class="card"><h3>${C[c]}</h3>${rows.map(i => `<div class="caprow"><div class="hd"><b>${esc(A[i])}</b><span><b>${Math.min(99, S.r[i] + sum(S.steps[i].slice(0, S.done[i])))}</b></span></div>${segNum('data-cbv', 0, S.steps[i].length, S.done[i], n => n ? n + (n === 1 ? ' step' : ' steps') : 'None', n => i + ':' + n)}</div>`).join('')}</section>` : ''; }).join('') || '<p class="hint">This build has no cap steps yet. You can add them later on the Cap breakers tab.</p>'}</div>`;
  } else if (st === 2) {
@@ -297,8 +306,9 @@ function cook(done, after) {
  setTimeout(() => { clearInterval(t); o.classList.add('out'); setTimeout(() => { o.remove(); after?.(); }, 250); }, 1700);
 }
 function finishSetup() {
- const custom = S.custom; S.setup = 0; S.tab = custom ? 'build' : 'loadout';
- cook(() => { cache = {}; render(); scrollTo(0, 0); }, () => toast(custom ? 'Now enter your ratings from the game' : 'Your loadout is ready'));
+ const custom = S.custom; S.setup = 0; S.tab = custom ? 'build' : 'loadout'; let planned = 0;
+ cook(() => { if (!custom) { S.plan = z(21); if (S.capN > 0) { const adv = E.advise(S, S.capN); S.plan = adv.plan.slice(); planned = sum(S.plan); } } cache = {}; render(); scrollTo(0, 0); },
+  () => toast(custom ? 'Now enter your ratings from the game' : planned ? `Your loadout is ready, with ${planned} cap breaker${planned === 1 ? '' : 's'} planned` : 'Your loadout is ready'));
 }
 function render() {
  if (S.chosen && S.setup) { header(); $('tabs').style.display = 'none'; document.querySelector('.ctrls').style.display = 'none'; $('view').innerHTML = setup(); save(); return; }
@@ -338,11 +348,14 @@ document.addEventListener('click', e => {
  if (t.id === 'pickbtn') { pickOpen = !pickOpen; render(); if (pickOpen) $('pq').focus(); return; }
  if (d.ppos) { ppos = d.ppos; render(); return; }
  if (d.act === 'closepick') { pickOpen = false; render(); $('pickbtn').focus(); return; }
- if (d.tab) { S.tab = d.tab; render(); scrollTo(0, 0); return; }
+ if (t.id === 'secbtn') { secOpen = !secOpen; render(); return; }
+ if (d.tab) { S.tab = d.tab; secOpen = false; render(); $('secbtn')?.scrollIntoView(); return; }
  if (d.mode) return commit(() => S.mode = +d.mode);
  if (d.quality) return commit(() => S.quality = d.quality === 'true');
  if (d.goat) { commit(() => { pickOpen = false; S = fromGoat(+d.goat, { ...S, tab: S.tab === 'build' ? 'loadout' : S.tab }); S.setup = 1; }); document.querySelector('.setup')?.scrollIntoView(); return; }
  if (d.cbv) { const [i, n] = d.cbv.split(':').map(Number); S.done[i] = n; S.plan[i] = Math.min(S.plan[i], S.steps[i].length - n); render(); return; }
+ if (d.scap) { S.capN = Math.max(0, Math.min(200, S.capN + +d.scap)); render(); return; }
+ if (d.capadd) return commit(() => { S.capN = Math.max(0, Math.min(200, S.capN + +d.capadd)); if (S.capN < sum(S.plan)) S.plan = z(21); });
  if (d.sp1 !== undefined) { S.p1 = +d.sp1; S.pairs = []; render(); return; }
  if (d.sp2 !== undefined) { S.p2 = +d.sp2; S.pairs = []; render(); return; }
  if (d.sbs !== undefined) { S.bonusS = +d.sbs; render(); return; }
@@ -375,7 +388,7 @@ document.addEventListener('click', e => {
  if (a === 'newgame') { pc = {}; savePc(); render(); toast('Pop counts reset'); }
  if (a === 'import') { try { const st = readCode($('code').value); commit(() => { S = { ...st, saves: S.saves, tab: 'loadout' }; }); toast('Build loaded'); } catch (err) { toast("That code didn't work"); } }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && pickOpen) { pickOpen = false; render(); $('pickbtn').focus(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && secOpen) { secOpen = false; render(); $('secbtn').focus(); return; } if (e.key === 'Escape' && pickOpen) { pickOpen = false; render(); $('pickbtn').focus(); } });
 $('undo').addEventListener('click', () => { if (!hist.length) return; const saves = S.saves; S = JSON.parse(hist.pop()); S.saves = saves; cache = {}; render(); });
 document.addEventListener('change', e => {
  const t = e.target, d = t.dataset;

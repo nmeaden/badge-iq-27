@@ -21,7 +21,7 @@
 
 ## What it does
 
-Pick a build and answer three quick questions (cap breakers applied, synergy slots, bonus slots and tokens). Then choose a game mode and playstyle, and Badge IQ works out the strongest loadout your badge slots and tokens can buy, then shows you why.
+Pick a build and answer three quick questions (how many cap breakers you have and which you've applied, synergy slots, bonus slots and tokens). Then choose a game mode and playstyle, and Badge IQ works out the strongest loadout your badge slots and tokens can buy, then shows you why.
 
 - **29 GOAT builds plus custom builds.** Every GOAT comes with its real ratings, cap breaker steps and base slot and token budget. Or type in your own build.
 - **12 playstyles.** Three-level scorer, Catch-and-shoot sniper, Slasher, Playmaker, Lockdown defender, 3-and-D wing, Post scorer, Rim protector, Glass cleaner, Stretch big, Two-way slasher and All-rounder. Mix in a second style if you play a hybrid.

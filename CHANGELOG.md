@@ -2,6 +2,10 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 1.5 (20 Dec 2026)
+- **"How many cap breakers do you have?"** is now the first setup question. Badge IQ plans the best way to spend them before showing your loadout. Add more any time with the +1 / +5 / +10 buttons on the Cap breakers section.
+- **Section menu.** The sideways-scrolling tabs are replaced by one clear menu button that shows where you are. Tap it for a list of every section with a one-line description.
+
 ## 1.4 (20 Dec 2026)
 - **Setup questions.** After you pick a build, Badge IQ asks which cap breakers you've already applied, how many +1 and +2 synergy slots you have, and your bonus badge slots and tokens, then builds the loadout from your answers. Skip it any time, or answer again from Build & budget.
 - **Loading screen.** A bouncing ball while your loadout is worked out.
