@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
-  "apk": "BadgeIQ27-v1.3.apk",
-  "notes": "Updates are now signed: the app only installs planner updates that carry Badge IQ's signature. Also new: a pop counter for games, share links, and a Report a problem link."
+  "versionCode": 5,
+  "versionName": "1.5.1",
+  "apk": "BadgeIQ27-v1.5.1.apk",
+  "notes": "App and planner now share one version number. Includes setup questions, the section menu and the pop counter."
 }

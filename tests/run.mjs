@@ -63,5 +63,12 @@ D.goats.forEach((g, gi) => {
   }
 });
 console.log(`optimiser: ${runs} builds x modes x styles checked`);
+// 4. version numbers agree everywhere (app page, Android app, version.json, README download link)
+const V = readFileSync(new URL('src/ui.js', root), 'utf8').match(/const VERSION = '([^']+)'/)[1];
+const vj = JSON.parse(readFileSync(new URL('version.json', root)));
+const man = readFileSync(new URL('android/AndroidManifest.xml', root), 'utf8').match(/versionName="([^"]+)"/)[1];
+const readme = readFileSync(new URL('README.md', root), 'utf8');
+ok(vj.versionName === V && man === V, `versions agree: page ${V}, version.json ${vj.versionName}, Android ${man}`);
+ok(vj.apk === `BadgeIQ27-v${V}.apk` && readme.includes(vj.apk), 'README links the current APK ' + vj.apk);
 console.log(fails ? `${fails} of ${checks} checks FAILED` : `all ${checks} checks passed`);
 process.exit(fails ? 1 : 0);

@@ -3,6 +3,7 @@
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
 ## 1.5.1 (20 Dec 2026)
+- **Android app 1.5.1.** The APK now carries the same version number as the planner, so the download name matches what you see in the app.
 - The "which cap breakers have you applied?" answers now show the attribute boost (+2, +4 …) and the rating it gives, instead of step counts.
 
 ## 1.5 (20 Dec 2026)
