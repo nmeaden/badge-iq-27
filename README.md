@@ -1,14 +1,63 @@
-# Badge IQ 27
+<p align="center"><img src="icon-192.png" width="120" alt="Badge IQ 27 app icon"></p>
 
-A badge planner for 2K27 builds. Pick a GOAT build or a custom one, a game mode and a playstyle, and it works out the best badge loadout for your slots and tokens, the best fuse and reaction pairs, and which cap breakers to buy next.
+<h1 align="center">Badge IQ 27</h1>
 
-Android users can also sideload `BadgeIQ27.apk` (on the site at `/BadgeIQ27.apk`); allow installs from your browser or files app when asked.
+<p align="center"><b>The best badge loadout, synergy pairs and cap breakers for any 2K27 build, worked out for how you play.</b></p>
 
-It's an installable web app (open the site, then "Add to home screen") and works offline.
+<p align="center">
+  <a href="https://nmeaden.github.io/badge-iq-27/"><b>Open the web app</b></a> ·
+  <a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27.apk"><b>Download the Android APK</b></a>
+</p>
 
-- `index.html`: the whole app, data included
-- `manifest.webmanifest`, `sw.js`, icons: install and offline support
-- `BadgeIQ27.apk`: the Android app (same planner, offline); `android/` holds its source and `build.sh`
-- `src/`: the pieces `index.html` is built from (`head.html` + `data.json` + `engine.js` + `ui.js`)
+---
 
-Data: nba2klab (badge requirements, tokens, pairings, height caps, GOAT ratings and cap steps), 2KMyPLAYER (GOAT slot and token budgets), BuilderLab pop counts via 2K Film Room. Independent fan tool, not affiliated with 2K or the NBA.
+## What it does
+
+Pick a build, a game mode and a playstyle. Badge IQ works out the strongest loadout your badge slots and tokens can buy, then shows you why.
+
+- **29 GOAT builds plus custom builds.** Every GOAT comes with its real ratings, cap breaker steps and base slot and token budget. Or type in your own build.
+- **12 playstyles.** Three-level scorer, Catch-and-shoot sniper, Slasher, Playmaker, Lockdown defender, 3-and-D wing, Post scorer, Rim protector, Glass cleaner, Stretch big, Two-way slasher and All-rounder. Mix in a second style if you play a hybrid.
+- **Rec, 3v3, 2v2 and 1v1.** Each mode has its own pop counts, and team-only badges are weighted down in small modes.
+- **Loadout optimiser.** It picks the best badge and tier mix for each category, and places your bonus slots and tokens where they help most. Choose "More badges" or "Fewer, higher tiers".
+- **Synergy pairs.** It finds the best fuse and reaction pairs for your +1 and +2 slots, valuing reactions by how quickly their fuse pops in your mode. You can also pick pairs yourself.
+- **Cap breaker adviser.** It suggests which steps to buy next, each tested against your whole loadout, and lets you track planned and applied breakers.
+- **Mode compare.** Shows side by side how your best loadout changes between modes.
+- **Badge explorer.** All 53 badges with requirements, your ratings, what the next tier needs, token costs, height limits and pop counts.
+- **Your call on any badge.** Pin a tier or set a badge to Never, and everything else is re-picked around it.
+- **Save, undo and share.** Builds save on your device, and a share code lets a friend load your exact setup.
+
+## Install it
+
+**Android (web app).** Open the web app in Chrome, tap the menu, then **Install app** (or **Add to home screen**).
+
+**iPhone or iPad.** Open the web app in Safari, tap **Share**, then **Add to Home Screen**.
+
+**Android (APK).** Download `BadgeIQ27.apk` on your phone and open it. When Android asks, allow installs from your browser or files app.
+
+Every version works offline once installed. The web app updates itself. For the APK, download the new file when there's an update.
+
+## Where the data comes from
+
+| What | Source |
+|---|---|
+| Badge requirements, height ranges, token costs, height caps | [nba2klab](https://www.nba2klab.com/badge-requirements) |
+| Fuse and reaction pairings (1,256 pairs) | [nba2klab](https://www.nba2klab.com/fuse-react-badges) |
+| GOAT ratings and cap breaker steps | [nba2klab](https://www.nba2klab.com/goat-builds) |
+| GOAT base slot and token budgets | [2KMyPLAYER](https://2kmyplayer.com/goat-builds) |
+| Pop counts per mode | BuilderLab's community chart via [2K Film Room](https://2kfilmroom.com/2k27/badge-synergy) |
+
+The badge tier engine matches 2KMyPLAYER's badge list on all 1,537 badge tiers across the 29 GOAT builds. Data was last checked 20 December 2026, and patches can change it. Pop counts are community estimates, not official numbers.
+
+## For developers
+
+| Path | What it is |
+|---|---|
+| `index.html` | The whole app in one file, data included |
+| `manifest.webmanifest`, `sw.js`, icons | Install and offline support |
+| `src/` | The parts `index.html` is built from: `head.html` + `data.json` + `engine.js` + `ui.js` |
+| `android/` | The Android wrapper and `build.sh`, which builds the APK from `index.html` |
+| `BadgeIQ27.apk` | The signed Android build |
+
+## Disclaimer
+
+Badge IQ 27 is an independent fan tool. It isn't affiliated with, endorsed by or connected to 2K, Take-Two Interactive or the NBA. All game names belong to their owners, and no official artwork or logos are used.
