@@ -105,6 +105,23 @@ D.goats.forEach((g, gi) => {
   ok(w.style === 'core' && w.comm[0] === 'S' && w.role.some(r => r[1] === 'yes') && Math.abs(w.w - E.weights(st)[I('Posterizer')]) < 1e-9, 'why() explains Posterizer: core, S, picked role, same score as the optimiser');
   ok(wd.mode < 1 && wc.role.some(r => r[1] === 'none'), 'why() shows mode and Not much adjustments');
 }
+// 3c. benchmark: real loadouts (tests/real_loadouts.json). Same build and answers -> mostly the same badges, every slot used.
+{
+  const R = JSON.parse(readFileSync(new URL('tests/real_loadouts.json', root))).loadouts;
+  for (const L of R) {
+    const g = D.goats.find(x => x.name === L.goat), done = Array(21).fill(0);
+    for (const [a, boost] of Object.entries(L.caps)) { const k = D.attrs.indexOf(a); let s = 0, n = 0; while (s < boost && n < g.steps[k].length) s += g.steps[k][n++]; done[k] = n; ok(s === boost, `${L.who}: cap breakers on ${a} add up`); }
+    const st = { r: g.r, h: g.h, steps: g.steps, done, plan: Array(21).fill(0), slots: g.slots, tokens: g.tokens, bonusS: L.bonusS, bonusT: L.bonusT, p1: L.p1, p2: L.p2, mode: L.mode, style: L.style, style2: L.style2, pins: Object.fromEntries(L.never.map(n => [n, -1])), pairs: [], focus: L.focus };
+    const o = E.optimise(st), got = new Set(B.map((b, i) => i).filter(i => o.equip[i] || o.role[i]));
+    const match = L.badges.filter(n => got.has(E.idx[n])).length;
+    console.log(`benchmark ${L.who}: ${match}/${L.badges.length} badges match, ${got.size} equipped`);
+    ok(match >= L.minMatch, `${L.who}: at least ${L.minMatch} of ${L.badges.length} badges match (got ${match})`);
+    ok(got.size === L.badges.length, `${L.who}: every slot is used (${got.size}/${L.badges.length})`);
+  }
+}
+// 3d. tested tier curves: rise with tier, end at 1
+for (let i = 0; i < B.length; i++) { const s = E.SHAPE[i]; if (!s) continue; ok(s[0] === 0 && Math.abs(s[5] - 1) < 1e-9 && s.every((v, t) => !t || v >= s[t - 1] - 1e-9), B[i].n + ' tested curve rises to 1'); }
+ok(E.SHAPE[E.idx['Set and Fire']][1] > .4, 'Set and Fire Bronze is worth more than the default curve (test shows half the gain)');
 // 4. version numbers agree everywhere (app page, Android app, version.json, README download link)
 const V = readFileSync(new URL('src/ui.js', root), 'utf8').match(/const VERSION = '([^']+)'/)[1];
 const vj = JSON.parse(readFileSync(new URL('version.json', root)));

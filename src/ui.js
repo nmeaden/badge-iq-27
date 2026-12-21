@@ -8,7 +8,7 @@ const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every catego
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '2.5', RELEASED = '20 Dec 2026';
+const VERSION = '2.6', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -283,6 +283,7 @@ function whyBox(i) {
   const src = w.comm[2].map(k => COMM_SRC[k]).filter(Boolean).map(x => `<a href="${x[4]}" target="_blank" rel="noopener" data-notr>${esc(x[1])}, ${esc(x[3])}</a>`).join(' · ');
   rows.push(['Community', `<span class="tag cm cm${w.comm[0]}" style="margin-left:0">${w.comm[0]}</span> <span>Score x${w.cx}</span><br><span>${esc(w.comm[1])}</span><br><small class="why">${src}</small>`]);
  } else rows.push(['Community', `<span>Not rated by the 2K27 guides Badge IQ uses: no change to its score.</span>`]);
+ if (E.SHAPE[i]) rows.push(['Tested tiers', `<span>nba2klab's test sets how much each tier is worth: Bronze gives ${Math.round(E.SHAPE[i][1] * 100)}%, Gold ${Math.round(E.SHAPE[i][3] * 100)}% and Hall of Fame ${Math.round(E.SHAPE[i][4] * 100)}% of the Legend gain.</span>`]);
  if (m) rows.push(['Your ratings', `<span>Your ratings unlock</span> ${tc(m)} <small class="why">(${b.req.map(q => `${esc(A[q[0]])} ${plan.c.r[q[0]]}`).join(' · ')})</small>`]);
  let res;
  if (role === 'F') res = `<span>Fuse badge: boosted +${plan.boost[i]} all game and costs no tokens.</span>`;
@@ -418,6 +419,8 @@ const HELP = [
   ['Mode.', 'Passing, off-ball and help defense badges are worth less in 2v2 and very little in 1v1.'],
   ['Community rating.', 'What 2K27 badge guides rate highest: S x1.5, A x1.3, B x1.12, not rated x1 and C x0.8. Without it, a cheaper badge of the same style often beat a top pick such as Posterizer. Each rating lists its reason and its sources, with dates.'],
   ['Tiers and tokens.', 'Higher tiers add more score but cost more tokens, so Badge IQ weighs every tier of every badge against your budget. Pin a badge to keep it whatever the score.'],
+  ['More badges.', 'With More badges on, every equipped badge also counts +4, so Badge IQ fills your slots with cheaper badges instead of leaving them empty. Fewer, higher tiers turns this off.'],
+  ['Tested tiers.', 'For the badges nba2klab has tested, each tier is worth what the test measured, mixed 70/30 with the usual curve to smooth out test noise. Set and Fire gives about half its gain at Bronze, so a Bronze is worth more; Handles for Days gives little until Hall of Fame. Other badges use the usual curve.'],
   'The guides used are Operation Sports, tutorial.games and Timesaver.gg, read in December 2026. Reddit threads are not counted yet. Ratings are checked again after patches.']],
  ['impact', 'Tested impact', [
   'Tap any badge name to open its details. Badges marked Tested show results from nba2klab\'s 2K27 badge tests: the same play repeated hundreds of times at every badge level, such as 200 shots through the green window.',

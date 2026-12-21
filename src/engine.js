@@ -5,6 +5,15 @@ const ENGINE = (D) => {
  const TV = [0, 1, 1.75, 2.4, 2.95, 3.4];          // value of Off, Bronze, Silver, Gold, HoF, Legend
  const TVQ = [0, .55, 1.3, 2.2, 3, 3.7];         // 'fewer, higher tiers' preference
  const MODES = ['Rec', '3v3', '2v2', '1v1'];
+ // Tested tier curves (data.json "tests", nba2klab): for a tested badge, how much of its Legend gain each tier gives,
+ // e.g. Set and Fire gives 52% of it at Bronze. Mixed 70/30 with the default curve to damp test noise, kept rising.
+ const PRIOR = TV.map(x => x / TV[5]);
+ const SHAPE = B.map(b => {
+  const x = (D.tests || {})[b.n]; if (!x || !x.v || x.v.length !== 6) return null;
+  const g = x.v.map(v => (x.lower ? x.v[0] - v : v - x.v[0])); if (!(g[5] > 0)) return null;
+  let hi = 0; return g.map((v, t) => { hi = Math.max(hi, v / g[5]); return t ? .7 * Math.min(1, hi) + .3 * PRIOR[t] : 0; });
+ });
+ const tvOf = (base, i) => SHAPE[i] ? base.map((v, t) => t ? v * SHAPE[i][t] / PRIOR[t] : 0) : base;
 
  // Playstyles: core badges weigh 10, strong 7, useful 4, the rest 1.
  const STYLES = [
@@ -95,12 +104,16 @@ const ENGINE = (D) => {
   // a specialization's goal-10 +2 slot only takes a fuse badge from that discipline
   const bcat = boosts.map((b, k) => k === 0 && b === 2 && st.spec >= 0 && st.spec < 6 && (st.specGoal | 0) >= 10 ? st.spec : -1);
   const manual = boosts.map((_, k) => { const p = (st.pairs || [])[k]; return p && idx[p[0]] != null ? [idx[p[0]], p[1] === 'none' ? -1 : p[1] != null && idx[p[1]] != null ? idx[p[1]] : -2] : null; });
-  return { tv: st.quality ? TVQ : TV, r, m, w, pops: B.map(b => b.pops[st.mode]), cap: B.map(b => b.pops[4]), S: st.slots.map(x => x | 0), T: st.tokens.map(x => x | 0), BS: st.bonusS | 0, BT: st.bonusT | 0, boosts, bcat, pins, manual, h: st.h };
+  const base = st.quality ? TVQ : TV;
+  // "More badges": every equipped badge is worth +4 on top of its tier, so slots are not left empty while tokens
+  // could fill them (checked against a real AE loadout, which fills all 28 slots).
+  const fill = st.quality ? 0 : 4;
+  return { fill, tv: B.map((b, i) => tvOf(base, i)), r, m, w, pops: B.map(b => b.pops[st.mode]), cap: B.map(b => b.pops[4]), S: st.slots.map(x => x | 0), T: st.tokens.map(x => x | 0), BS: st.bonusS | 0, BT: st.bonusT | 0, boosts, bcat, pins, manual, h: st.h };
  }
  const elig = (c, i) => c.m[i] > 0 && c.pins[i] !== -1;
- const baseVal = (c, i, t) => c.w[i] * c.tv[t] - .002 * B[i].cost[t];
- const fuseVal = (c, i, b) => c.w[i] * c.tv[Math.min(5, c.m[i] + b)];
- const reactVal = (c, i, t, b, p) => c.w[i] * (c.tv[t] + (c.tv[Math.min(5, t + b)] - c.tv[t]) * act(p)) - .002 * B[i].cost[t];
+ const baseVal = (c, i, t) => (t ? (c.fill||0) : 0) + c.w[i] * c.tv[i][t] - .002 * B[i].cost[t];
+ const fuseVal = (c, i, b) => c.w[i] * c.tv[i][Math.min(5, c.m[i] + b)];
+ const reactVal = (c, i, t, b, p) => c.w[i] * (c.tv[i][t] + (c.tv[i][Math.min(5, t + b)] - c.tv[i][t]) * act(p)) - .002 * B[i].cost[t];
 
  // Best loadout for one category with given fused / reacting badges, as a table over extra (bonus) slots and tokens.
  const memo = new Map();
@@ -307,5 +320,5 @@ const ENGINE = (D) => {
   }
   return { plan: cur.plan, moves };
  }
- return { advise, why, COMM, COMM_X, B, A, idx, TV, MODES, STYLES, AREAS, ft, sum, ratings, tierOf, tiers, weights, optimise, act, makeCtx, evaluate };
+ return { advise, why, SHAPE, COMM, COMM_X, B, A, idx, TV, MODES, STYLES, AREAS, ft, sum, ratings, tierOf, tiers, weights, optimise, act, makeCtx, evaluate };
 };

@@ -74,7 +74,7 @@ const path = require('path');
   await go(page, 'badges'); await page.selectOption('#bstat', 'all');
   ok(await page.locator('#blist .card .nm .tag.cm').count() === 53, 'every badge on the badges page shows its grade');
   await page.click('.gkey summary'); ok(await page.locator('.gkey .gr').count() === 5 && await page.isVisible('.gkey >> text=Top pick'), 'grade key explains S, A, B, C and not rated');
-  await page.selectOption('#bgrade', 'S'); ok(await page.locator('#blist > .card').count() === 6 && await page.$eval('.gkey', d => d.open), 'grade filter shows the 6 S badges and the key stays open');
+  await page.selectOption('#bgrade', 'S'); ok(await page.locator('#blist > .card').count() === 5 && await page.$eval('.gkey', d => d.open), 'grade filter shows the 5 S badges and the key stays open');
   await page.selectOption('#bgrade', 'all'); await page.selectOption('#bstat', 'unlocked');
   await go(page, 'help'); ok(await page.locator('.guide details').count() === 16, 'How it works section lists every topic');
   await page.fill('#hq', 'pop counter'); ok(await page.locator('.guide details:not([hidden])').count() >= 1 && await page.locator('#help-spec').isHidden(), 'guide search filters topics');

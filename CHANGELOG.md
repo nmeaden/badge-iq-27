@@ -2,6 +2,12 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 2.6 (21 Dec 2026)
+- **Scored with tested data.** For the 17 badges nba2klab has tested tier by tier, each tier is now worth what the test measured (mixed 70/30 with the usual curve to smooth out noise). For example Set and Fire gives about half its gain at Bronze, while Handles for Days gives little until Hall of Fame. The badge sheet shows the numbers.
+- **More badges fills your slots.** In More badges, every equipped badge also counts +4, so slots are no longer left empty while tokens could fill them.
+- **Checked against a real loadout.** A real in-game AE loadout is now a permanent test (`tests/real_loadouts.json`): with the same build, budget and answers, Badge IQ picks 22 of its 28 badges and uses every slot. Before these changes it picked 23 but left 2 to 3 slots empty. The differences are close calls between badges of similar value (Float Game, Ghost Stepper, Dimer and Flash against Paint Prodigy, Unpluckable and Pick Dodger).
+- **Paint Prodigy is now grade A, not S.** Only one guide made it a top pick for everyone; the other did so for centers only.
+
 ## 2.5 (21 Dec 2026)
 - **Why this badge, easier to find.** Every loadout row now ends with a blue reason (such as "Core badge for your style ›" or "Why benched? ›") that opens the badge's explanation. A tip at the top of the Loadout points it out until you tap Got it. Asked for by Nick.
 
