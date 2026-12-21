@@ -1,6 +1,6 @@
 {
-  "versionCode": 14,
-  "versionName": "2.2",
-  "apk": "BadgeIQ27-v2.2.apk",
-  "notes": "Tap any badge to see nba2klab's 2K27 test results tier by tier, and a floating stage tracker shows where you are."
+  "versionCode": 15,
+  "versionName": "2.3",
+  "apk": "BadgeIQ27-v2.3.apk",
+  "notes": "Smarter badge picks: community ratings from 2K27 guides now count, and every badge explains why Badge IQ picked it for your playstyle."
 }

@@ -85,6 +85,26 @@ D.goats.forEach((g, gi) => {
   const o = E.optimise({ ...base, focus: { reb: '1' } }), o2 = E.optimise({ ...base, focus: { reb: '0' } });
   ok((o.equip[I('Boxout Boss')] || o.equip[I('Possession Closer')]) && (o2.equip[I('Breaker')] || o2.equip[I('Crasher')]), g.name + ': rebounding answers change the loadout');
 }
+// 3b. community ratings: every rating names a real badge, a tier, a reason and known sources; top picks win
+{
+  const I = n => E.idx[n], cm = D.community, srcs = new Set(cm.sources.map(x => x[0]));
+  ok(cm.sources.every(x => x.length === 5 && /^https?:\/\//.test(x[4])), 'community sources have name, title, date, link');
+  for (const [n, [t, why, src]] of Object.entries(cm.badges)) {
+    ok(I(n) != null, 'rated badge exists: ' + n); ok('SABC'.includes(t) && t.length === 1, n + ' rating tier');
+    ok(why.length > 15 && src.length > 0 && src.every(k => srcs.has(k)), n + ' rating has a reason and sources');
+  }
+  const g = D.goats.find(x => /Edwards/.test(x.name));
+  let miss = 0, tot = 0;
+  for (const mode of [0, 1, 2]) for (const p1 of [0, 2, 4, 6]) for (const bon of [0, 8]) for (const style2 of [-1, 0, 3, 4]) for (const fin of ['0,1', '0', '']) for (const quality of [false, true]) {
+    const o = E.optimise({ r: g.r, h: g.h, steps: g.steps, done: Array(21).fill(0), plan: Array(21).fill(0), slots: g.slots, tokens: g.tokens, bonusS: bon, bonusT: bon, p1, p2: 0, mode, style: 2, style2, quality, pins: {}, pairs: [], focus: fin ? { fin } : {} });
+    tot++; if (!o.equip[I('Posterizer')]) miss++;
+  }
+  ok(miss / tot < .03, `AE slasher (dunks or no answer) equips Posterizer in ${tot - miss}/${tot} setups`);
+  const st = { r: g.r, h: g.h, steps: g.steps, done: Array(21).fill(0), plan: Array(21).fill(0), slots: g.slots, tokens: g.tokens, bonusS: 8, bonusT: 8, p1: 4, p2: 0, mode: 2, style: 2, style2: -1, pins: {}, pairs: [], focus: { fin: '0', reb: 'none' } };
+  const w = E.why(st, I('Posterizer')), wd = E.why(st, I('Dimer')), wc = E.why(st, I('Crasher'));
+  ok(w.style === 'core' && w.comm[0] === 'S' && w.role.some(r => r[1] === 'yes') && Math.abs(w.w - E.weights(st)[I('Posterizer')]) < 1e-9, 'why() explains Posterizer: core, S, picked role, same score as the optimiser');
+  ok(wd.mode < 1 && wc.role.some(r => r[1] === 'none'), 'why() shows mode and Not much adjustments');
+}
 // 4. version numbers agree everywhere (app page, Android app, version.json, README download link)
 const V = readFileSync(new URL('src/ui.js', root), 'utf8').match(/const VERSION = '([^']+)'/)[1];
 const vj = JSON.parse(readFileSync(new URL('version.json', root)));

@@ -8,7 +8,7 @@ const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every catego
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '2.2', RELEASED = '20 Dec 2026';
+const VERSION = '2.3', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -112,6 +112,8 @@ function badgeRow(i, p) {
  if (S.pins[B[i].n] != null) tags += `<span class="tag p">${S.pins[B[i].n] < 0 ? 'Never' : 'Pinned'}</span>`;
  const cost = role === 'F' ? `0<small>free</small>` : t ? `${B[i].cost[t]}<small>tokens</small>` : '';
  if (TESTS[B[i].n]?.v) tags += '<span class="tag t">Tested</span>';
+ const cm = E.COMM[i]; if (cm) tags += `<span class="tag cm cm${cm[0]}" title="Community rating ${cm[0]}">${cm[0]}</span>`;
+ if (t || role) sub += `<span class="wy">${whyShort(i)}</span>`;
  return `<div class="row">${medal(role ? p.end[i] : t || 0, t ? null : '–')}<div class="nm"><b><button type="button" class="bnm" data-badge="${i}" aria-label="${esc(B[i].n)}: details and tested impact">${bname(i)}</button>${tags}</b><small>${sub}</small></div><div class="cost">${cost}</div>${pinSelect(i, m)}</div>`;
 }
 function loadout() {
@@ -132,7 +134,7 @@ function loadout() {
  return `${warnings()}<div class="stats">${stats.map(([n, l, col]) => `<div class="stat"><span class="num" style="color:${col}">${n}</span><small>${l}</small></div>`).join('')}</div>
  <div class="btns"><div class="seg" role="group" aria-label="Fill style">${[['More badges', false], ['Fewer, higher tiers', true]].map(([l, q]) => `<button type="button" data-quality="${q}" aria-pressed="${S.quality === q}">${l}</button>`).join('')}</div>
  <button class="btn ghost" type="button" data-act="copy">Copy loadout</button><button class="btn ghost" type="button" data-act="clearpins">Clear pins</button></div>
- <p class="hint"><span>Built for ${esc(E.STYLES[S.style][0])}${S.style2 >= 0 ? ' with some ' + esc(E.STYLES[S.style2][0]) : ''} in ${E.MODES[S.mode]}.</span> ${Object.values(S.focus || {}).some(Boolean) ? '<span>Tuned to your role answers.</span> ' : ''}${sum(S.plan) ? `<span>Includes ${sum(S.plan)} planned cap breaker${sum(S.plan) === 1 ? '' : 's'}.</span> ` : ''}<span>Set any badge to Never or pin a tier and everything else is re-picked around it. Blue in the bars is bonus slots and tokens.</span></p>
+ <p class="hint"><span>Built for ${esc(E.STYLES[S.style][0])}${S.style2 >= 0 ? ' with some ' + esc(E.STYLES[S.style2][0]) : ''} in ${E.MODES[S.mode]}.</span> ${Object.values(S.focus || {}).some(Boolean) ? '<span>Tuned to your role answers.</span> ' : ''}${sum(S.plan) ? `<span>Includes ${sum(S.plan)} planned cap breaker${sum(S.plan) === 1 ? '' : 's'}.</span> ` : ''}<span>Tap any badge name to see why Badge IQ picked it.</span> <span>Set any badge to Never or pin a tier and everything else is re-picked around it. Blue in the bars is bonus slots and tokens.</span></p>
  <div class="grid">${cats}</div>`;
 }
 function warnings() { return plan.warn.length ? `<div class="card" style="border:2px solid var(--bad);margin-bottom:14px">${plan.warn.map(esc).join('<br>')}</div>` : ''; }
@@ -233,11 +235,53 @@ function badgeCard(i, inSheet) {
   return `<section class="card"><div class="row" style="padding-top:0">${medal(m[i], m[i] ? null : '–')}<div class="nm"><b>${bname(i)}</b><small>${C[b.c]} · ${S.h < b.lo || S.h > b.hi ? 'not available at ' + E.ft(S.h) : m[i] ? tc(m[i]) + ' on this build' : 'locked'}${plan.equip[i] ? ' · equipped' : ''}</small></div>${inSheet ? '' : pinSelect(i, m[i])}</div>
   <p class="hint" style="color:var(--ink)">${esc(b.d)}</p>
   ${next ? `<p class="hint">Next tier (${tc(m[i] + 1)}) needs ${next}.</p>` : ''}
+  ${inSheet ? whyBox(i) : `<details><summary>Why this score</summary>${whyBox(i)}</details>`}
   ${impact(i)}
   <details${inSheet ? ' open' : ''}><summary>Requirements, costs and pairings</summary>
   <div class="scroll"><table class="req"><thead><tr><th>${b.req.length > 1 ? (b.all ? 'All of' : 'Any of') : 'Rating'}</th><th>B</th><th>S</th><th>G</th><th>HoF</th></tr></thead><tbody>${reqs}<tr><td>Tokens</td>${[1, 2, 3, 4].map(t => `<td>${b.cost[t]}</td>`).join('')}</tr></tbody></table></div>
   <p class="hint">Heights ${E.ft(b.lo)} to ${E.ft(b.hi)}. Best tier any build can reach at ${E.ft(S.h)}: ${tc(cap)} (GOAT builds can go past this). Pops as a fuse: Rec ${b.pops[0]}, 3v3 ${b.pops[1]}, 2v2 ${b.pops[2]}, 1v1 ${b.pops[3]}, max ${b.pops[4]} a possession.</p>
   <p class="hint">Can boost ${b.to.length} reactions: ${b.to.map(j => esc(B[j].n)).join(', ')}.</p></details></section>`;
+}
+
+// ---------- why this badge ----------
+const LV = { core: ['core badge', 'Core badge for your style'], strong: ['strong badge', 'Strong badge for your style'], useful: ['useful badge', 'Useful for your style'], other: ['not one of its badges', ''], all: ['every badge counts the same', ''] };
+const SW = { core: 10, strong: 7, useful: 4, other: 1, all: 5 };
+const COMM_SRC = Object.fromEntries((D.community?.sources || []).map(x => [x[0], x]));
+const rnd = x => Math.round(x * 10) / 10;
+function whyShort(i) {
+ const w = E.why(S, i);
+ if (w.role.some(r => r[1] === 'yes')) return ' · Picked for your role';
+ const l = LV[w.style][1] || (w.style2 && LV[w.style2][1]) || (w.comm && 'ABS'.includes(w.comm[0]) ? 'Highly rated by the community' : 'Best use of spare tokens');
+ return ' · ' + l;
+}
+function whyBox(i) {
+ const w = E.why(S, i), b = B[i], m = plan.c.m[i], t = plan.equip[i], role = plan.role[i];
+ const ws = E.weights(S), mine = B.map((x, j) => j).filter(j => B[j].c === b.c && plan.c.m[j] > 0).sort((a, c) => ws[c] - ws[a]);
+ const rank = mine.indexOf(i) + 1;
+ const rows = [];
+ rows.push(['Playstyle', `${esc(E.STYLES[S.style][0])}: ${LV[w.style][0]} (${SW[w.style]})`]);
+ if (w.style2) rows.push(['Second style', `<span>${esc(E.STYLES[S.style2][0])}: ${LV[w.style2][0]} (${SW[w.style2]})</span> <span>Blended in at 35%</span>`]);
+ for (const [id, k, lab] of w.role) {
+  const area = E.AREAS.find(a => a[0] === id)[1];
+  rows.push(['Your role', k === 'yes' ? `<span>You picked</span> <b>${esc(lab)}</b><span>: raised to at least 7</span>` : k === 'no' ? `<span>You didn't pick</span> <b>${esc(lab)}</b><span>: lowered to 30%</span>` : k === 'shared' ? `<span>${area}: helps every option you picked, raised to at least 7</span>` : `<span>You said Not much for ${area}: lowered to 30%</span>`]);
+ }
+ if (w.mode !== 1) rows.push(['Mode', `${E.MODES[S.mode]}: worth ${Math.round(w.mode * 100)}% here, as it relies on team-mates`]);
+ if (w.comm) {
+  const src = w.comm[2].map(k => COMM_SRC[k]).filter(Boolean).map(x => `<a href="${x[4]}" target="_blank" rel="noopener" data-notr>${esc(x[1])}, ${esc(x[3])}</a>`).join(' · ');
+  rows.push(['Community', `<span class="tag cm cm${w.comm[0]}" style="margin-left:0">${w.comm[0]}</span> <span>Score x${w.cx}</span><br><span>${esc(w.comm[1])}</span><br><small class="why">${src}</small>`]);
+ } else rows.push(['Community', `<span>Not rated by the 2K27 guides Badge IQ uses: no change to its score.</span>`]);
+ if (m) rows.push(['Your ratings', `<span>Your ratings unlock</span> ${tc(m)} <small class="why">(${b.req.map(q => `${esc(A[q[0]])} ${plan.c.r[q[0]]}`).join(' · ')})</small>`]);
+ let res;
+ if (role === 'F') res = `<span>Fuse badge: boosted +${plan.boost[i]} all game and costs no tokens.</span>`;
+ else if (role === 'R') res = `<span>Reaction badge: equipped at</span> ${tc(t)}<span>, boosted after ${plan.popsOf[i]} fuse pops.</span>`;
+ else if (t) res = `<span>Equipped at</span> ${tc(t)} <span>for ${b.cost[t]} tokens.</span>`;
+ else if (m) { const beat = B.map((x, j) => j).filter(j => B[j].c === b.c && (plan.equip[j] || plan.role[j]) && j !== i); res = `<span>Benched. These ${C[b.c]} badges added more for your slots and tokens: ${beat.map(j => esc(B[j].n)).join(', ') || '–'}</span>`; }
+ else res = `<span>Your ratings don't unlock it yet.</span>`;
+ rows.push(['Result', res]);
+ const head = t || role ? 'Why Badge IQ picked this' : m ? 'Why it\'s benched' : 'How Badge IQ rates it';
+ return `<div class="whybox"><h4>${head}</h4><div class="wscore"><span class="num">${rnd(w.w)}</span><span><b>Score for you</b>${m ? `<small>Number ${rank} of ${mine.length} ${C[b.c]} badges you unlock</small>` : ''}</span></div>
+ <div class="wl">${rows.map(([k, v]) => `<div class="wr"><span class="wk">${k}</span><span class="wv">${v}</span></div>`).join('')}</div>
+ <p class="hint" style="margin-top:8px"><span>Score = playstyle weight, adjusted by your role answers, then x mode and x community rating.</span> <span>Badge IQ fills each category with the badges and tiers that add the most score for your slots and tokens, so a cheaper badge at a higher tier can still win.</span> <button type="button" class="helpq" data-help="logic"><span aria-hidden="true">?</span> How this works</button></p></div>`;
 }
 
 // ---------- floating stage tracker ----------
@@ -354,6 +398,14 @@ const HELP = [
   ['More badges or Fewer, higher tiers.', 'Choose whether to spread tokens across more badges or put them into fewer badges at higher tiers.'],
   ['Unlocked but benched.', 'Badges your ratings unlock that didn\'t make the cut.'],
   ['Copy loadout.', 'Copies the loadout as text to paste anywhere.']]],
+ ['logic', 'Why Badge IQ picks a badge', [
+  'Every badge gets a score for you, and the loadout is the set of badges and tiers with the highest total score that fits your slots and tokens. Tap any badge name to see its score worked out.',
+  ['Playstyle.', 'Your style rates each badge as core (10), strong (7), useful (4) or not one of its badges (1). A second style blends in at 35%. All-rounder counts every badge the same (5).'],
+  ['Role answers.', 'Badges for the options you pick are raised to at least 7. Options you leave out drop to 30%, and Not much drops the whole area to 30%.'],
+  ['Mode.', 'Passing, off-ball and help defense badges are worth less in 2v2 and very little in 1v1.'],
+  ['Community rating.', 'What 2K27 badge guides rate highest: S x1.5, A x1.3, B x1.12, not rated x1 and C x0.8. Without it, a cheaper badge of the same style often beat a top pick such as Posterizer. Each rating lists its reason and its sources, with dates.'],
+  ['Tiers and tokens.', 'Higher tiers add more score but cost more tokens, so Badge IQ weighs every tier of every badge against your budget. Pin a badge to keep it whatever the score.'],
+  'The guides used are Operation Sports, tutorial.games and Timesaver.gg, read in December 2026. Reddit threads are not counted yet. Ratings are checked again after patches.']],
  ['impact', 'Tested impact', [
   'Tap any badge name to open its details. Badges marked Tested show results from nba2klab\'s 2K27 badge tests: the same play repeated hundreds of times at every badge level, such as 200 shots through the green window.',
   'Each tier shows the measured number and the change from no badge, and your current tier is marked. Use it to see where a tier is worth the tokens, for example when Bronze already gives most of the gain.',
@@ -389,6 +441,7 @@ const HELP = [
   ['Wrong data?', 'Use Report wrong data or a bug at the bottom of the page.']]],
  ['data', 'Where the data comes from', [
   'Badge requirements, token costs, height limits, pairings, GOAT ratings and cap steps come from nba2klab. GOAT slot and token budgets come from 2KMyPLAYER. Pop counts are the BuilderLab community chart via 2K Film Room.',
+  'Community ratings come from dated 2K27 badge guides, listed with each rating. Tested impact comes from nba2klab\'s badge tests.',
   'Patches can change any of it, so check the game if something looks off. Badge IQ is an independent fan tool and isn\'t affiliated with 2K.']]
 ];
 const HELP_FOR = { loadout: 'loadout', synergy: 'synergy', pops: 'pops', caps: 'caps', modes: 'modes', badges: 'badges', build: 'build' };

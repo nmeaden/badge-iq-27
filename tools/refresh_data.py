@@ -191,6 +191,8 @@ def build(old):
     new = {'attrs': ATTR, 'cats': CATS, 'badges': badges, 'goats': goats, 'checked': datetime.date.today().strftime('%-d %b %Y')}
     if old.get('tests'):
         new['tests'] = old['tests']  # badge test results: refresh with tools/fetch_tests.py
+    if old.get('community'):
+        new['community'] = old['community']  # community ratings from 2K27 badge guides (edited by hand)
     return new, expected, warn
 
 

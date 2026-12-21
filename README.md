@@ -10,7 +10,7 @@
     <th>📱 iPhone / iPad</th>
   </tr>
   <tr>
-    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.2.apk"><b>Download the app (APK, v2.2)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
+    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.3.apk"><b>Download the app (APK, v2.3)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
     <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/"><b>Open in Safari</b></a><br><sub>Then tap Share → Add to Home Screen</sub></td>
   </tr>
 </table>
@@ -26,6 +26,7 @@ Pick a build and answer a few quick questions (game mode and playstyle, how many
 - **29 GOAT builds plus custom builds.** Every GOAT comes with its real ratings, cap breaker steps and base slot and token budget. Or type in your own build.
 - **12 playstyles.** Three-level scorer, Catch-and-shoot sniper, Slasher, Playmaker, Lockdown defender, 3-and-D wing, Post scorer, Rim protector, Glass cleaner, Stretch big, Two-way slasher and All-rounder. Mix in a second style if you play a hybrid.
 - **Rec, 3v3, 2v2 and 1v1.** Each mode has its own pop counts, and team-only badges are weighted down in small modes.
+- **Why this badge.** Tap any badge to see how Badge IQ scored it for you: your playstyle, your role answers, the mode, and a community rating from dated 2K27 badge guides, with the reason and sources.
 - **Loadout optimiser.** It picks the best badge and tier mix for each category, and places your bonus slots and tokens where they help most. Choose "More badges" or "Fewer, higher tiers".
 - **Synergy pairs.** It finds the best fuse and reaction pairs for your +1 and +2 slots, valuing reactions by how quickly their fuse pops in your mode. You can also pick pairs yourself.
 - **Cap breaker adviser.** It suggests which steps to buy next, each tested against your whole loadout, and lets you track planned and applied breakers.
@@ -40,7 +41,7 @@ Pick a build and answer a few quick questions (game mode and playstyle, how many
 
 ### 🤖 Android phones and tablets
 
-1. On your phone, open **[BadgeIQ27-v2.2.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.2.apk)**. It downloads the app.
+1. On your phone, open **[BadgeIQ27-v2.3.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.3.apk)**. It downloads the app.
 2. Tap the downloaded file. If Android asks, allow installs from your browser or Files app.
 3. Open **Badge IQ** from your home screen.
 
@@ -74,6 +75,8 @@ See [CHANGELOG.md](CHANGELOG.md) for what's changed.
 | GOAT ratings and cap breaker steps | [nba2klab](https://www.nba2klab.com/goat-builds) |
 | GOAT base slot and token budgets | [2KMyPLAYER](https://2kmyplayer.com/goat-builds) |
 | Pop counts per mode | BuilderLab's community chart via [2K Film Room](https://2kfilmroom.com/2k27/badge-synergy) |
+| Community badge ratings (S/A/B/C) | 2K27 badge guides: [Operation Sports](https://www.operationsports.com/here-are-the-best-badges-in-nba-2k27-no-matter-your-build/), [tutorial.games](http://tutorial.games/tier-lists/nba-2k27-badge-tier-list-best-badges-after-the-gameplay-update), [Timesaver.gg](https://timesaver.gg/blog/nba-2k27-best-offensive-badges-by-position). Edit `community` in `src/data.json` |
+| Tested impact | [nba2klab badge tests](https://www.nba2klab.com/badges) |
 
 The badge tier engine matches 2KMyPLAYER's badge list on all 1,537 badge tiers across the 29 GOAT builds. Data was last checked 20 December 2026, and patches can change it. Pop counts are community estimates, not official numbers.
 
@@ -95,7 +98,7 @@ Spotted a wrong tier, token cost or pop count? Use **Report wrong data or a bug*
 | `tests/ui.cjs` | Browser smoke test with Playwright |
 | `manifest.webmanifest`, `sw.js`, icons | Install and offline support |
 | `android/` | The Android wrapper and `build.sh` |
-| `BadgeIQ27-v2.2.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
+| `BadgeIQ27-v2.3.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
 
 **After a game patch:** run `python3 tools/refresh_data.py`, check the listed changes, then run it with `--write`, run `python3 tools/fetch_tests.py --write` for new badge tests, run the tests, rebuild and release.
 

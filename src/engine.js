@@ -46,6 +46,11 @@ const ENGINE = (D) => {
  // Mode multipliers: badges that need team-mates count for little in 1v1 and a bit less in 2v2.
  const team = { 'Dimer': [1.1, 1, .8, .05], 'Versatile Visionary': [1.1, .9, .7, .05], 'Bail Out': [1.1, 1, .8, .05], 'Break Starter': [1.1, .85, .6, .05], 'Off-Ball Pest': [1.1, 1, .85, .1], 'Slippery Off-Ball': [1.1, 1, .85, .1], 'Pick Dodger': [1.1, 1, .9, .15], 'Interceptor': [1.1, 1, .9, .25], 'Sync Snatcher': [1, 1, .9, .3], 'Set and Fire': [1.05, 1, 1, .6], 'Paint Patroller': [1.05, 1, .9, .6] };
  const modeMult = (m) => B.map(b => team[b.n] ? team[b.n][m] : 1);
+ // Community rating (data.json "community", from 2K27 badge guides): within a style, higher-rated badges win ties with
+ // cheaper ones. S x1.5, A x1.3, B x1.12, not rated x1, C x0.8.
+ const COMM_X = { S: 1.5, A: 1.3, B: 1.12, C: .8 };
+ const COMM = B.map(b => (D.community?.badges || {})[b.n] || null);
+ const commMult = B.map((b, i) => COMM[i] ? COMM_X[COMM[i][0]] : 1);
 
  const ft = h => `${Math.floor(h / 12)}'${h % 12}"`;
  const sum = a => a.reduce((s, x) => s + x, 0);
@@ -63,7 +68,21 @@ const ENGINE = (D) => {
 
  function weights(st) {
   const a = styleW[st.style], b = st.style2 >= 0 ? styleW[st.style2] : null, mm = modeMult(st.mode);
-  return focusAdj(B.map((x, i) => (b ? a[i] * .65 + b[i] * .35 : a[i])), st.focus).map((v, i) => v * mm[i]);
+  return focusAdj(B.map((x, i) => (b ? a[i] * .65 + b[i] * .35 : a[i])), st.focus).map((v, i) => v * mm[i] * commMult[i]);
+ }
+ // Why a badge scores what it does for this setup: style fit, role answers, mode, community rating.
+ function why(st, i) {
+  const lvl = k => { const s = STYLES[k]; return s[1].includes(B[i].n) ? 'core' : s[2].includes(B[i].n) ? 'strong' : s[3].includes(B[i].n) ? 'useful' : s[1].length ? 'other' : 'all'; };
+  const role = [];
+  for (const [id, , opts, shared] of AREAS) {
+   const f = st.focus?.[id]; if (!f) continue;
+   if (f === 'none') { if (opts.some(([, l]) => l.includes(B[i].n)) || shared.includes(B[i].n)) role.push([id, 'none']); continue; }
+   const on = new Set(String(f).split(',').map(Number));
+   opts.forEach(([l, ns], k) => { if (ns.includes(B[i].n)) role.push([id, on.has(k) ? 'yes' : 'no', l]); });
+   if (shared.includes(B[i].n)) role.push([id, 'shared']);
+  }
+  const w = weights(st)[i];
+  return { style: lvl(st.style), style2: st.style2 >= 0 ? lvl(st.style2) : null, role, mode: modeMult(st.mode)[i], comm: COMM[i], cx: commMult[i], w };
  }
 
  // ---------- optimiser ----------
@@ -288,5 +307,5 @@ const ENGINE = (D) => {
   }
   return { plan: cur.plan, moves };
  }
- return { advise, B, A, idx, TV, MODES, STYLES, AREAS, ft, sum, ratings, tierOf, tiers, weights, optimise, act, makeCtx, evaluate };
+ return { advise, why, COMM, COMM_X, B, A, idx, TV, MODES, STYLES, AREAS, ft, sum, ratings, tierOf, tiers, weights, optimise, act, makeCtx, evaluate };
 };

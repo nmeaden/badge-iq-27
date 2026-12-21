@@ -2,6 +2,11 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 2.3 (21 Dec 2026)
+- **Smarter badge picks.** Every playstyle used to score all its core badges the same, so a cheaper badge could push out a top pick (a slasher with 98 Driving Dunk who likes dunks and layups didn't get Posterizer). Badges now also carry a community rating from dated 2K27 badge guides (Operation Sports, tutorial.games, Timesaver.gg): S x1.5, A x1.3, B x1.12, not rated x1, C x0.8. Posterizer is now equipped for that slasher in 570 of 576 setups tested.
+- **Why this badge.** Tap any badge name to see its score for you worked out: playstyle (core, strong, useful), your role answers, the mode, the community rating with its reason and sources, the tier your ratings unlock, and why it was equipped or benched. Each loadout row also gives a short reason, and community ratings show as S/A/B/C tags.
+- **Guide.** New topic "Why Badge IQ picks a badge".
+
 ## 2.2 (20 Dec 2026)
 - **Tested impact.** Tap any badge name to open its details. 17 badges show nba2klab's 2K27 test results tier by tier (for example Static Middy: 46.7% with no badge, 53% at Bronze, 67.2% at Legend), with the change from no badge and your tier marked. Badges with a test are tagged Tested on the Loadout. `tools/fetch_tests.py` refreshes the numbers.
 - **Stage tracker.** A small floating bar at the bottom shows your stage (Pick a build, Setup, Your loadout, Fine-tune). Tap it to see what each stage is for and jump to it.
