@@ -933,6 +933,7 @@ function badges() {
 
 const GRADES = [['S', 'Top pick', 'Named a best badge by two or more guides, or S tier after the gameplay update.', 'x1.5'], ['A', 'Strong', 'A tier, a top pick in one guide, or recommended by several.', 'x1.3'], ['B', 'Solid', 'Listed among the good badges by one guide, or B tier.', 'x1.12'], ['C', 'Low', 'C tier, or the guides disagree about it.', 'x0.8'], ['–', 'Not rated', 'None of the guides rate it, so its score is unchanged.', 'x1']];
 function gradeKey() {
+ const cur = document.querySelector('.gkey'); if (cur) gkeyOpen = cur.open;   // the open state is set at once; its toggle event comes later
  return `<details class="card gkey"${gkeyOpen ? ' open' : ''}><summary><b>What the grades mean</b> <small class="why">S, A, B, C</small></summary>
  <p class="hint">Each badge's grade is what 2K27 badge guides think of it (Operation Sports, tutorial.games and Timesaver.gg). The grade multiplies the badge's score for you.</p>
  <div class="gk">${GRADES.map(([g, l, d, x]) => `<div class="gr"><span class="tag cm${g === '–' ? '' : ' cm' + g}" style="margin-left:0">${g}</span><span><b>${l}</b> <small class="why">Score ${x}</small><br><small>${d}</small></span></div>`).join('')}</div>
