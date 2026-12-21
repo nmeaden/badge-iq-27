@@ -2,6 +2,9 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 2.5 (21 Dec 2026)
+- **Why this badge, easier to find.** Every loadout row now ends with a blue reason (such as "Core badge for your style ›" or "Why benched? ›") that opens the badge's explanation. A tip at the top of the Loadout points it out until you tap Got it. Asked for by Nick.
+
 ## 2.4 (21 Dec 2026)
 - **Grades on the badges page.** Every badge on All badges shows its community grade (S, A, B, C, or – for not rated). "What the grades mean" explains each grade and how much it changes a badge's score, and a new filter shows one grade at a time. Asked for by Nick.
 

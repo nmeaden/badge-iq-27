@@ -1,6 +1,6 @@
 {
-  "versionCode": 16,
-  "versionName": "2.4",
-  "apk": "BadgeIQ27-v2.4.apk",
-  "notes": "The All badges page shows each badge's community grade (S, A, B, C), with a key explaining what each grade means and a grade filter."
+  "versionCode": 17,
+  "versionName": "2.5",
+  "apk": "BadgeIQ27-v2.5.apk",
+  "notes": "Easier to find out why a badge was picked: every loadout row has a blue reason you can tap, and a tip points it out."
 }

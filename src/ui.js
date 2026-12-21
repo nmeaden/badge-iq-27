@@ -8,7 +8,7 @@ const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every catego
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '2.4', RELEASED = '20 Dec 2026';
+const VERSION = '2.5', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -113,7 +113,7 @@ function badgeRow(i, p) {
  const cost = role === 'F' ? `0<small>free</small>` : t ? `${B[i].cost[t]}<small>tokens</small>` : '';
  if (TESTS[B[i].n]?.v) tags += '<span class="tag t">Tested</span>';
  const cm = E.COMM[i]; if (cm) tags += `<span class="tag cm cm${cm[0]}" title="Community grade ${cm[0]}">${cm[0]}</span>`;
- if (t || role) sub += `<span class="wy">${whyShort(i)}</span>`;
+ sub += ` <button type="button" class="whyb" data-badge="${i}">${t || role ? whyShort(i).replace(' · ', '') : 'Why benched?'}<span aria-hidden="true"> ›</span></button>`;
  return `<div class="row">${medal(role ? p.end[i] : t || 0, t ? null : '–')}<div class="nm"><b><button type="button" class="bnm" data-badge="${i}" aria-label="${esc(B[i].n)}: details and tested impact">${bname(i)}</button>${tags}</b><small>${sub}</small></div><div class="cost">${cost}</div>${pinSelect(i, m)}</div>`;
 }
 function loadout() {
@@ -131,12 +131,14 @@ function loadout() {
   ${rows.map(i => badgeRow(i, p)).join('') || '<p class="hint">Nothing equipped in this category.</p>'}
   ${bench.length ? `<details><summary>Unlocked but benched (${bench.length})</summary>${bench.map(i => badgeRow(i, p)).join('')}</details>` : ''}</section>`;
  }).join('');
- return `${warnings()}<div class="stats">${stats.map(([n, l, col]) => `<div class="stat"><span class="num" style="color:${col}">${n}</span><small>${l}</small></div>`).join('')}</div>
+ return `${warnings()}${whyTip()}<div class="stats">${stats.map(([n, l, col]) => `<div class="stat"><span class="num" style="color:${col}">${n}</span><small>${l}</small></div>`).join('')}</div>
  <div class="btns"><div class="seg" role="group" aria-label="Fill style">${[['More badges', false], ['Fewer, higher tiers', true]].map(([l, q]) => `<button type="button" data-quality="${q}" aria-pressed="${S.quality === q}">${l}</button>`).join('')}</div>
  <button class="btn ghost" type="button" data-act="copy">Copy loadout</button><button class="btn ghost" type="button" data-act="clearpins">Clear pins</button></div>
  <p class="hint"><span>Built for ${esc(E.STYLES[S.style][0])}${S.style2 >= 0 ? ' with some ' + esc(E.STYLES[S.style2][0]) : ''} in ${E.MODES[S.mode]}.</span> ${Object.values(S.focus || {}).some(Boolean) ? '<span>Tuned to your role answers.</span> ' : ''}${sum(S.plan) ? `<span>Includes ${sum(S.plan)} planned cap breaker${sum(S.plan) === 1 ? '' : 's'}.</span> ` : ''}<span>Tap any badge name to see why Badge IQ picked it.</span> <span>Set any badge to Never or pin a tier and everything else is re-picked around it. Blue in the bars is bonus slots and tokens.</span></p>
  <div class="grid">${cats}</div>`;
 }
+let tipWhy = false; try { tipWhy = !!localStorage.getItem(KEY + '-tipwhy'); } catch (e) { }
+const whyTip = () => tipWhy ? '' : `<div class="card tipwhy" role="note"><span class="tipi" aria-hidden="true">?</span><span><b>See why each badge was picked</b><small>Tap a badge name, or the blue reason under it, to see how Badge IQ scored it for your playstyle, role and mode, with its community grade and sources.</small></span><button type="button" class="btn ghost" data-act="tipwhy">Got it</button></div>`;
 function warnings() { return plan.warn.length ? `<div class="card" style="border:2px solid var(--bad);margin-bottom:14px">${plan.warn.map(esc).join('<br>')}</div>` : ''; }
 
 // ---------- synergy ----------
@@ -682,6 +684,7 @@ document.addEventListener('click', e => {
  if (a === 'clearpins') commit(() => S.pins = {});
  if (a === 'autopairs') commit(() => S.pairs = []);
  if (a === 'applyadv') commit(() => { S.plan = cache.adv.plan.slice(); toast('Added to your plan'); });
+ if (a === 'tipwhy') { tipWhy = true; try { localStorage.setItem(KEY + '-tipwhy', '1'); } catch (e) { } render(); return; }
  if (a === 'clearplan') commit(() => S.plan = z(21));
  if (a === 'resetbud') commit(() => { S.slots = G[S.g].slots.slice(); S.tokens = G[S.g].tokens.slice(); });
  if (a === 'custom') { commit(() => { pickOpen = false; S = { ...blankCustom(S), saves: S.saves }; S.tab = 'build'; S.setup = firstStep(); }); document.querySelector('.setup')?.scrollIntoView(); }
