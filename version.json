@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "2.3",
-  "apk": "BadgeIQ27-v2.3.apk",
-  "notes": "Smarter badge picks: community ratings from 2K27 guides now count, and every badge explains why Badge IQ picked it for your playstyle."
+  "versionCode": 16,
+  "versionName": "2.4",
+  "apk": "BadgeIQ27-v2.4.apk",
+  "notes": "The All badges page shows each badge's community grade (S, A, B, C), with a key explaining what each grade means and a grade filter."
 }

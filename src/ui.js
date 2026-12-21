@@ -8,7 +8,7 @@ const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every catego
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '2.3', RELEASED = '20 Dec 2026';
+const VERSION = '2.4', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -38,7 +38,7 @@ if (S && S.v === 1 && S.chosen && !hot?.data?.S) { const { saves, ...rest } = S;
 if (!S || S.v !== 1 || S.chosen === undefined || (S.chosen && !hot?.data?.S)) S = fresh(S?.saves);
 const hist = [];
 let plan = null, cache = {};
-let bq = '', bcat = -1, bstat = 'unlocked', gq = '', pickOpen = false, pq = '', ppos = 'All';
+let bq = '', bcat = -1, bstat = 'unlocked', bgrade = 'all', gkeyOpen = false, gq = '', pickOpen = false, pq = '', ppos = 'All';
 
 let pc = {};
 try { pc = JSON.parse(localStorage.getItem(KEY + '-pops')) || {}; } catch (e) { pc = {}; }
@@ -112,7 +112,7 @@ function badgeRow(i, p) {
  if (S.pins[B[i].n] != null) tags += `<span class="tag p">${S.pins[B[i].n] < 0 ? 'Never' : 'Pinned'}</span>`;
  const cost = role === 'F' ? `0<small>free</small>` : t ? `${B[i].cost[t]}<small>tokens</small>` : '';
  if (TESTS[B[i].n]?.v) tags += '<span class="tag t">Tested</span>';
- const cm = E.COMM[i]; if (cm) tags += `<span class="tag cm cm${cm[0]}" title="Community rating ${cm[0]}">${cm[0]}</span>`;
+ const cm = E.COMM[i]; if (cm) tags += `<span class="tag cm cm${cm[0]}" title="Community grade ${cm[0]}">${cm[0]}</span>`;
  if (t || role) sub += `<span class="wy">${whyShort(i)}</span>`;
  return `<div class="row">${medal(role ? p.end[i] : t || 0, t ? null : '–')}<div class="nm"><b><button type="button" class="bnm" data-badge="${i}" aria-label="${esc(B[i].n)}: details and tested impact">${bname(i)}</button>${tags}</b><small>${sub}</small></div><div class="cost">${cost}</div>${pinSelect(i, m)}</div>`;
 }
@@ -220,19 +220,28 @@ function modes() {
 // ---------- all badges ----------
 function badges() {
  const r = plan.c.r, m = plan.c.m, hi = S.h - 69;
- const list = B.map((b, i) => i).filter(i => (bcat < 0 || B[i].c === bcat) && B[i].n.toLowerCase().includes(bq.toLowerCase()) && (bstat === 'all' || (bstat === 'unlocked' ? m[i] > 0 : bstat === 'equipped' ? plan.equip[i] : m[i] === 0)));
+ const list = B.map((b, i) => i).filter(i => (bcat < 0 || B[i].c === bcat) && B[i].n.toLowerCase().includes(bq.toLowerCase()) && (bstat === 'all' || (bstat === 'unlocked' ? m[i] > 0 : bstat === 'equipped' ? plan.equip[i] : m[i] === 0)) && (bgrade === 'all' || (E.COMM[i] ? E.COMM[i][0] : '-') === bgrade));
  return `<div class="filters"><input class="search" id="bq" type="search" placeholder="Search badges" value="${esc(bq)}" aria-label="Search badges">
  <select id="bcat" aria-label="Category">${opt(-1, 'All categories', bcat)}${C.map((c, k) => opt(k, c, bcat)).join('')}</select>
- <select id="bstat" aria-label="Status">${[['unlocked', 'Unlocked'], ['equipped', 'Equipped'], ['locked', 'Locked'], ['all', 'All 53']].map(([v, l]) => opt(v, l, bstat)).join('')}</select></div>
+ <select id="bstat" aria-label="Status">${[['unlocked', 'Unlocked'], ['equipped', 'Equipped'], ['locked', 'Locked'], ['all', 'All 53']].map(([v, l]) => opt(v, l, bstat)).join('')}</select>
+ <select id="bgrade" aria-label="Community grade">${[['all', 'All grades'], ['S', 'Grade S'], ['A', 'Grade A'], ['B', 'Grade B'], ['C', 'Grade C'], ['-', 'Not rated']].map(([v, l]) => opt(v, l, bgrade)).join('')}</select></div>
+ ${gradeKey()}
  <div class="grid" id="blist">${list.map(i => badgeCard(i)).join('') || '<p class="hint">No badges match.</p>'}</div>`;
 }
 
+const GRADES = [['S', 'Top pick', 'Named a best badge by two or more guides, or S tier after the gameplay update.', 'x1.5'], ['A', 'Strong', 'A tier, a top pick in one guide, or recommended by several.', 'x1.3'], ['B', 'Solid', 'Listed among the good badges by one guide, or B tier.', 'x1.12'], ['C', 'Low', 'C tier, or the guides disagree about it.', 'x0.8'], ['–', 'Not rated', 'None of the guides rate it, so its score is unchanged.', 'x1']];
+function gradeKey() {
+ return `<details class="card gkey"${gkeyOpen ? ' open' : ''}><summary><b>What the grades mean</b> <small class="why">S, A, B, C</small></summary>
+ <p class="hint">Each badge's grade is what 2K27 badge guides think of it (Operation Sports, tutorial.games and Timesaver.gg). The grade multiplies the badge's score for you.</p>
+ <div class="gk">${GRADES.map(([g, l, d, x]) => `<div class="gr"><span class="tag cm${g === '–' ? '' : ' cm' + g}" style="margin-left:0">${g}</span><span><b>${l}</b> <small class="why">Score ${x}</small><br><small>${d}</small></span></div>`).join('')}</div>
+ <p class="hint">Your playstyle and role answers still count most, so a C badge that is core to your style can still be picked. Tap a badge name to see its grade explained with sources.</p></details>`;
+}
 function badgeCard(i, inSheet) {
  const r = plan.c.r, m = plan.c.m, hi = S.h - 69;
   const b = B[i], cap = b.cap[hi] ?? 0;
   const reqs = b.req.map(q => `<tr><td>${esc(A[q[0]])} <small class="why">(${r[q[0]]})</small></td>${[1, 2, 3, 4].map(t => `<td class="${q[t] <= 99 && r[q[0]] >= q[t] ? 'pass' : ''}">${q[t] > 99 ? '–' : q[t]}</td>`).join('')}</tr>`).join('');
   const next = m[i] < 4 && S.h >= b.lo && S.h <= b.hi ? b.req.filter(q => q[m[i] + 1] <= 99 && r[q[0]] < q[m[i] + 1]).map(q => esc(A[q[0]]) + ' ' + q[m[i] + 1]).join(b.all ? ' and ' : ' or ') : '';
-  return `<section class="card"><div class="row" style="padding-top:0">${medal(m[i], m[i] ? null : '–')}<div class="nm"><b>${bname(i)}</b><small>${C[b.c]} · ${S.h < b.lo || S.h > b.hi ? 'not available at ' + E.ft(S.h) : m[i] ? tc(m[i]) + ' on this build' : 'locked'}${plan.equip[i] ? ' · equipped' : ''}</small></div>${inSheet ? '' : pinSelect(i, m[i])}</div>
+  return `<section class="card"><div class="row" style="padding-top:0">${medal(m[i], m[i] ? null : '–')}<div class="nm"><b>${bname(i)}${E.COMM[i] ? `<span class="tag cm cm${E.COMM[i][0]}" title="Community grade ${E.COMM[i][0]}">${E.COMM[i][0]}</span>` : '<span class="tag cm" title="Not rated by the guides">–</span>'}</b><small>${C[b.c]} · ${S.h < b.lo || S.h > b.hi ? 'not available at ' + E.ft(S.h) : m[i] ? tc(m[i]) + ' on this build' : 'locked'}${plan.equip[i] ? ' · equipped' : ''}</small></div>${inSheet ? '' : pinSelect(i, m[i])}</div>
   <p class="hint" style="color:var(--ink)">${esc(b.d)}</p>
   ${next ? `<p class="hint">Next tier (${tc(m[i] + 1)}) needs ${next}.</p>` : ''}
   ${inSheet ? whyBox(i) : `<details><summary>Why this score</summary>${whyBox(i)}</details>`}
@@ -243,6 +252,7 @@ function badgeCard(i, inSheet) {
   <p class="hint">Can boost ${b.to.length} reactions: ${b.to.map(j => esc(B[j].n)).join(', ')}.</p></details></section>`;
 }
 
+document.addEventListener('toggle', e => { if (e.target.classList?.contains('gkey')) gkeyOpen = e.target.open; }, true);
 // ---------- why this badge ----------
 const LV = { core: ['core badge', 'Core badge for your style'], strong: ['strong badge', 'Strong badge for your style'], useful: ['useful badge', 'Useful for your style'], other: ['not one of its badges', ''], all: ['every badge counts the same', ''] };
 const SW = { core: 10, strong: 7, useful: 4, other: 1, all: 5 };
@@ -710,6 +720,7 @@ document.addEventListener('change', e => {
  if (d.steps) return commit(() => { const i = +d.steps; S.steps[i] = t.value.split(/[^0-9]+/).filter(Boolean).map(Number).filter(x => x > 0 && x < 40).slice(0, 5); S.done[i] = Math.min(S.done[i], S.steps[i].length); S.plan[i] = Math.min(S.plan[i], S.steps[i].length - S.done[i]); });
  if (t.id === 'bcat') { bcat = +t.value; render(); }
  if (t.id === 'bstat') { bstat = t.value; render(); }
+ if (t.id === 'bgrade') { bgrade = t.value; render(); }
 });
 document.addEventListener('input', e => {
  if (e.target.id === 'hq') { hq = e.target.value; filterGuide(); return; }

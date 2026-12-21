@@ -2,6 +2,9 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 2.4 (21 Dec 2026)
+- **Grades on the badges page.** Every badge on All badges shows its community grade (S, A, B, C, or – for not rated). "What the grades mean" explains each grade and how much it changes a badge's score, and a new filter shows one grade at a time. Asked for by Nick.
+
 ## 2.3 (21 Dec 2026)
 - **Smarter badge picks.** Every playstyle used to score all its core badges the same, so a cheaper badge could push out a top pick (a slasher with 98 Driving Dunk who likes dunks and layups didn't get Posterizer). Badges now also carry a community rating from dated 2K27 badge guides (Operation Sports, tutorial.games, Timesaver.gg): S x1.5, A x1.3, B x1.12, not rated x1, C x0.8. Posterizer is now equipped for that slasher in 570 of 576 setups tested.
 - **Why this badge.** Tap any badge name to see its score for you worked out: playstyle (core, strong, useful), your role answers, the mode, the community rating with its reason and sources, the tier your ratings unlock, and why it was equipped or benched. Each loadout row also gives a short reason, and community ratings show as S/A/B/C tags.

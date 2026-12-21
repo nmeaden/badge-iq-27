@@ -10,7 +10,7 @@
     <th>📱 iPhone / iPad</th>
   </tr>
   <tr>
-    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.3.apk"><b>Download the app (APK, v2.3)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
+    <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.4.apk"><b>Download the app (APK, v2.4)</b></a><br><sub>Open the link on your phone, then tap the file to install</sub></td>
     <td align="center"><a href="https://nmeaden.github.io/badge-iq-27/"><b>Open in Safari</b></a><br><sub>Then tap Share → Add to Home Screen</sub></td>
   </tr>
 </table>
@@ -31,7 +31,7 @@ Pick a build and answer a few quick questions (game mode and playstyle, how many
 - **Synergy pairs.** It finds the best fuse and reaction pairs for your +1 and +2 slots, valuing reactions by how quickly their fuse pops in your mode. You can also pick pairs yourself.
 - **Cap breaker adviser.** It suggests which steps to buy next, each tested against your whole loadout, and lets you track planned and applied breakers.
 - **Mode compare.** Shows side by side how your best loadout changes between modes.
-- **Badge explorer.** All 53 badges with requirements, your ratings, what the next tier needs, token costs, height limits and pop counts.
+- **Badge explorer.** All 53 badges with their community grade (S, A, B, C, with a key explaining each), requirements, your ratings, what the next tier needs, token costs, height limits and pop counts.
 - **Your call on any badge.** Pin a tier or set a badge to Never, and everything else is re-picked around it.
 - **Save, undo and share.** Builds save on your device, and a share link opens your exact setup for a friend.
 - **English, Español, Français, Deutsch.** Tap the flag at the top to switch language. Badge names stay in English so they match guides and videos.
@@ -41,7 +41,7 @@ Pick a build and answer a few quick questions (game mode and playstyle, how many
 
 ### 🤖 Android phones and tablets
 
-1. On your phone, open **[BadgeIQ27-v2.3.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.3.apk)**. It downloads the app.
+1. On your phone, open **[BadgeIQ27-v2.4.apk](https://nmeaden.github.io/badge-iq-27/BadgeIQ27-v2.4.apk)**. It downloads the app.
 2. Tap the downloaded file. If Android asks, allow installs from your browser or Files app.
 3. Open **Badge IQ** from your home screen.
 
@@ -98,7 +98,7 @@ Spotted a wrong tier, token cost or pop count? Use **Report wrong data or a bug*
 | `tests/ui.cjs` | Browser smoke test with Playwright |
 | `manifest.webmanifest`, `sw.js`, icons | Install and offline support |
 | `android/` | The Android wrapper and `build.sh` |
-| `BadgeIQ27-v2.3.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
+| `BadgeIQ27-v2.4.apk`, `BadgeIQ27.apk`, `version.json`, `CHANGELOG.md` | The signed APK (versioned name, plus a copy under a fixed name for old links), the latest version number the app checks, release notes |
 
 **After a game patch:** run `python3 tools/refresh_data.py`, check the listed changes, then run it with `--write`, run `python3 tools/fetch_tests.py --write` for new badge tests, run the tests, rebuild and release.
 
