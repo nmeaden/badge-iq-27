@@ -2,6 +2,14 @@
 
 Badge IQ 27 uses one version number for the planner and the Android app. The app checks `version.json` on the site each time it opens.
 
+## 2.7 (23 Dec 2026)
+- **Badges show sooner.** Once a build is picked, the top of the page shrinks to a slim bar: player card, a mode and playstyle button that opens the menus, the stage tracker, Undo and Start over. On a phone the first badge is now about one screen down instead of two, and the Loadout page is about 40% shorter.
+- **Tidier badge rows.** Rows no longer have a menu squeezing the badge name. Tap a badge to pin a tier or set it to Never in its panel, alongside why it was picked.
+- **Copy into 2K.** A checklist of your synergy pairs and badges by category, with tick boxes for setting them in the game. Ticks are kept on the device. Save it as an image to share, or copy it as text.
+- **What changed.** After you change your style, mode, pins or answers, the Loadout lists the badges added, dropped and moved to another tier.
+- **Shorter setup.** Pick your mode and playstyle and tap Show my loadout. The other questions are under Improve accuracy at the top of the Loadout, each opening on its own and showing your current answer. Setup buttons stay pinned to the bottom of the screen.
+- **Stage tracker moved** from floating over the page into the slim bar.
+
 ## 2.6 (21 Dec 2026)
 - **Scored with tested data.** For the 17 badges nba2klab has tested tier by tier, each tier is now worth what the test measured (mixed 70/30 with the usual curve to smooth out noise). For example Set and Fire gives about half its gain at Bronze, while Handles for Days gives little until Hall of Fame. The badge sheet shows the numbers.
 - **More badges fills your slots.** In More badges, every equipped badge also counts +4, so slots are no longer left empty while tokens could fill them.

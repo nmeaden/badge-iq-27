@@ -1,6 +1,6 @@
 {
-  "versionCode": 18,
-  "versionName": "2.6",
-  "apk": "BadgeIQ27-v2.6.apk",
-  "notes": "Tier values now come from nba2klab's badge tests where they exist, More badges fills every slot it can, and picks are checked against a real loadout."
+  "versionCode": 19,
+  "versionName": "2.7",
+  "apk": "BadgeIQ27-v2.7.apk",
+  "notes": "A cleaner Loadout: badges show sooner, rows are tidier, a Copy into 2K checklist, a note on what changed, and a shorter setup."
 }

@@ -8,7 +8,7 @@ const TABS = [['loadout', 'Loadout', 'Your best badges and tiers in every catego
 let secOpen = false;
 const KEY = 'badgeiq27';
 const SITE = 'https://nmeaden.github.io/badge-iq-27/', REPO = 'https://github.com/nmeaden/badge-iq-27';
-const VERSION = '2.6', RELEASED = '20 Dec 2026';
+const VERSION = '2.7', RELEASED = '20 Dec 2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => Array(n).fill(0);
@@ -75,7 +75,12 @@ function compute() { plan = E.optimise(S); return plan; }
 // ---------- header ----------
 function header() {
  const off = !S.chosen;
- document.querySelector('.ctrls').style.display = off ? 'none' : '';
+ document.body.classList.toggle('slim', !off);
+ const sumOn = !off && !S.setup;
+ $('sumbtn').hidden = !sumOn; $('undo').hidden = off; $('restart').hidden = off;
+ if (!sumOn) ctrlOpen = false;
+ $('ctrlmore').hidden = !ctrlOpen; $('sumbtn').setAttribute('aria-expanded', ctrlOpen);
+ $('sumbtn').innerHTML = `<span><span>${E.MODES[S.mode]} · ${esc(E.STYLES[S.style][0])}${S.style2 >= 0 ? ' + ' + esc(E.STYLES[S.style2][0]) : ''}</span> <small>Change</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
  $('tabs').style.display = off ? 'none' : '';
  if (off) { $('who').innerHTML = `<div class="pickbtn" style="cursor:default"><span class="pos">?</span><span><b>No build yet</b><small>Pick a GOAT build or make your own below</small></span></div>`; $('picker').hidden = true; return; }
  const g = S.custom ? null : G[S.g];
@@ -114,12 +119,12 @@ function badgeRow(i, p) {
  if (TESTS[B[i].n]?.v) tags += '<span class="tag t">Tested</span>';
  const cm = E.COMM[i]; if (cm) tags += `<span class="tag cm cm${cm[0]}" title="Community grade ${cm[0]}">${cm[0]}</span>`;
  sub += ` <button type="button" class="whyb" data-badge="${i}">${t || role ? whyShort(i).replace(' · ', '') : 'Why benched?'}<span aria-hidden="true"> ›</span></button>`;
- return `<div class="row">${medal(role ? p.end[i] : t || 0, t ? null : '–')}<div class="nm"><b><button type="button" class="bnm" data-badge="${i}" aria-label="${esc(B[i].n)}: details and tested impact">${bname(i)}</button>${tags}</b><small>${sub}</small></div><div class="cost">${cost}</div>${pinSelect(i, m)}</div>`;
+ return `<div class="row lrow">${medal(role ? p.end[i] : t || 0, t ? null : '–')}<div class="nm"><b><button type="button" class="bnm" data-badge="${i}" aria-label="${esc(B[i].n)}: details, why it was picked, pin or Never">${bname(i)}</button>${tags}</b><small>${sub}</small></div><div class="cost">${cost}</div></div>`;
 }
 function loadout() {
  const p = plan, eq = p.equip.filter(Boolean).length;
  const legend = p.end.filter(t => t === 5).length, hof = p.end.filter(t => t >= 4).length;
- const stats = [[eq, 'badges equipped', 'var(--ink)'], [`${sum(p.spend[1])}/${sum(p.total[1])}`, 'tokens spent', 'var(--ink)'], [p.saved, 'tokens saved by fuses', 'var(--blue2)'], [hof, 'Hall of Fame or better', 'var(--t4)'], [legend, 'Legend in game', 'var(--t5)']];
+ const stats = [[eq, 'Badges', 'var(--ink)'], [`${sum(p.spend[1])}/${sum(p.total[1])}`, 'Tokens', 'var(--ink)'], [p.saved, 'Saved by fuses', 'var(--blue2)'], [hof, 'HoF or better', 'var(--t4)'], [legend, 'Legend', 'var(--t5)']];
  const cats = C.map((cn, c) => {
   const rows = B.map((b, i) => i).filter(i => B[i].c === c && p.equip[i]).sort((a, b) => p.end[b] - p.end[a] || p.equip[b] - p.equip[a]);
   const bench = B.map((b, i) => i).filter(i => B[i].c === c && !p.equip[i] && p.c.m[i]);
@@ -131,14 +136,89 @@ function loadout() {
   ${rows.map(i => badgeRow(i, p)).join('') || '<p class="hint">Nothing equipped in this category.</p>'}
   ${bench.length ? `<details><summary>Unlocked but benched (${bench.length})</summary>${bench.map(i => badgeRow(i, p)).join('')}</details>` : ''}</section>`;
  }).join('');
- return `${warnings()}${whyTip()}<div class="stats">${stats.map(([n, l, col]) => `<div class="stat"><span class="num" style="color:${col}">${n}</span><small>${l}</small></div>`).join('')}</div>
- <div class="btns"><div class="seg" role="group" aria-label="Fill style">${[['More badges', false], ['Fewer, higher tiers', true]].map(([l, q]) => `<button type="button" data-quality="${q}" aria-pressed="${S.quality === q}">${l}</button>`).join('')}</div>
- <button class="btn ghost" type="button" data-act="copy">Copy loadout</button><button class="btn ghost" type="button" data-act="clearpins">Clear pins</button></div>
- <p class="hint"><span>Built for ${esc(E.STYLES[S.style][0])}${S.style2 >= 0 ? ' with some ' + esc(E.STYLES[S.style2][0]) : ''} in ${E.MODES[S.mode]}.</span> ${Object.values(S.focus || {}).some(Boolean) ? '<span>Tuned to your role answers.</span> ' : ''}${sum(S.plan) ? `<span>Includes ${sum(S.plan)} planned cap breaker${sum(S.plan) === 1 ? '' : 's'}.</span> ` : ''}<span>Tap any badge name to see why Badge IQ picked it.</span> <span>Set any badge to Never or pin a tier and everything else is re-picked around it. Blue in the bars is bonus slots and tokens.</span></p>
+ return `${warnings()}${chgBox()}${improveBox()}${whyTip()}<div class="stats mini">${stats.map(([n, l, col]) => `<div class="stat"><span class="num" style="color:${col}">${n}</span><small>${l}</small></div>`).join('')}</div>
+ <div class="btns"><button class="btn" type="button" data-act="checklist">Copy into 2K</button><div class="seg" role="group" aria-label="Fill style">${[['More badges', false], ['Fewer, higher tiers', true]].map(([l, q]) => `<button type="button" data-quality="${q}" aria-pressed="${S.quality === q}">${l}</button>`).join('')}</div>
+ ${Object.keys(S.pins || {}).length ? '<button class="btn ghost" type="button" data-act="clearpins">Clear pins</button>' : ''}</div>
+ <p class="hint" style="margin-top:10px"><span>Built for ${esc(E.STYLES[S.style][0])}${S.style2 >= 0 ? ' with some ' + esc(E.STYLES[S.style2][0]) : ''} in ${E.MODES[S.mode]}.</span> ${Object.values(S.focus || {}).some(Boolean) ? '<span>Tuned to your role answers.</span> ' : ''}${sum(S.plan) ? `<span>Includes ${sum(S.plan)} planned cap breaker${sum(S.plan) === 1 ? '' : 's'}.</span> ` : ''}<span>Tap a badge to pin it or set it to Never.</span></p>
  <div class="grid">${cats}</div>`;
 }
 let tipWhy = false; try { tipWhy = !!localStorage.getItem(KEY + '-tipwhy'); } catch (e) { }
-const whyTip = () => tipWhy ? '' : `<div class="card tipwhy" role="note"><span class="tipi" aria-hidden="true">?</span><span><b>See why each badge was picked</b><small>Tap a badge name, or the blue reason under it, to see how Badge IQ scored it for your playstyle, role and mode, with its community grade and sources.</small></span><button type="button" class="btn ghost" data-act="tipwhy">Got it</button></div>`;
+const whyTip = () => tipWhy ? '' : `<div class="card tipwhy" role="note"><span class="tipi" aria-hidden="true">?</span><span><b>See why each badge was picked</b><small>Tap any badge, or the blue reason under it.</small></span><button type="button" class="btn ghost" data-act="tipwhy">Got it</button></div>`;
+// ---------- what changed after a re-pick ----------
+let prevPlan = null, prevKey = '', chg = null;
+const shownTier = (p, i) => p.role[i] ? p.end[i] : p.equip[i];
+function trackChange() {
+ const key = (S.custom ? 'c' : S.g) + '|' + S.h;
+ if (prevPlan && key === prevKey) {
+  const add = [], drop = [], tier = [];
+  B.forEach((b, i) => { const a = shownTier(prevPlan, i), n = shownTier(plan, i); if (!a && n) add.push(i); else if (a && !n) drop.push(i); else if (a !== n) tier.push([i, a, n]); });
+  if (add.length || drop.length || tier.length) { chg = { add, drop, tier }; if (S.tab !== 'loadout') toast(`Loadout updated: ${add.length} added, ${drop.length} dropped, ${tier.length} tier changes`); }
+ } else if (key !== prevKey) chg = null;
+ prevPlan = plan; prevKey = key;
+}
+function chgBox() {
+ if (!chg) return '';
+ const nm = l => l.map(i => esc(B[i].n)).join(', ');
+ return `<div class="card chg" role="status"><div><b>What changed</b>${chg.add.length ? `<br><span class="add">Added: ${nm(chg.add)}</span>` : ''}${chg.drop.length ? `<br><span class="drop">Dropped: ${nm(chg.drop)}</span>` : ''}${chg.tier.length ? `<br><span class="up">Tier changes:</span> ${chg.tier.map(([i, a, n]) => `<span class="up tchg">${esc(B[i].n)} ${T[a]} → ${T[n]}</span>`).join(' ')}` : ''}</div><button type="button" class="btn ghost" data-act="chgclose" aria-label="Hide what changed">✕</button></div>`;
+}
+// ---------- improve accuracy: the setup questions not asked yet ----------
+let improveOpen = false;
+function improveBox() {
+ const asked = S.asked || {}, steps = [2, 3, 4, 5, 6].filter(k => !(S.custom && k === 4));
+ const val = k => k === 2 ? (Object.values(S.focus || {}).filter(Boolean).length ? `${Object.values(S.focus).filter(Boolean).length} of 5 areas` : 'not answered')
+  : k === 3 ? (S.spec >= 0 ? `${C[S.spec]}, goal ${S.specGoal}` : 'none') : k === 4 ? `${S.capN} unused` : k === 5 ? `+1 x${S.p1}, +2 x${S.p2}` : `${S.bonusS} slots, ${S.bonusT} tokens`;
+ const left = steps.filter(k => !asked[k]).length;
+ const cur = document.querySelector('.improvebox'); if (cur) improveOpen = cur.open;
+ return `<details class="card improvebox"${improveOpen ? ' open' : ''}><summary><b>${left ? 'Improve accuracy' : 'Your answers'}</b> <small class="why">${left ? `${left} question${left > 1 ? 's' : ''} left` : 'Tap one to change it'}</small></summary><div class="improve">${steps.map(k => `<button type="button" class="chip${asked[k] ? ' ok' : ''}" data-improve="${k}">${asked[k] ? '<span aria-hidden="true">✓</span> ' : ''}<span>${SETUP_STEPS[k - 1]}</span> <small>${val(k)}</small></button>`).join('')}${left ? `<small class="why" style="flex-basis:100%">Badge IQ uses defaults for the ones you haven't answered.</small>` : ''}</div></details>`;
+}
+// ---------- copy into 2K checklist ----------
+const ckKey = () => KEY + '-ck-' + [...loadoutText()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+const ckLoad = () => { try { return JSON.parse(localStorage.getItem(ckKey())) || {}; } catch (e) { return {}; } };
+function ckSave(v) { try { localStorage.setItem(ckKey(), JSON.stringify(v)); } catch (e) { } }
+function ckItems() {
+ const p = plan, out = [];
+ p.pairs.forEach((pr, k) => { if (pr && pr.f >= 0) out.push({ id: 'p' + k, cat: -1, n: pr.t >= 0 ? `${B[pr.f].n} → ${B[pr.t].n}` : B[pr.f].n, sub: pr.t >= 0 ? `+${pr.b} synergy slot: fuse, then reaction` : `+${pr.b} synergy slot: fuse only`, t: 0 }); });
+ C.forEach((c, k) => B.forEach((b, i) => { if (b.c === k && p.equip[i]) out.push({ id: b.n, cat: k, n: b.n, sub: p.role[i] === 'F' ? 'Fuse badge, 0 tokens' : p.role[i] === 'R' ? `Reaction, ${b.cost[p.equip[i]]} token${b.cost[p.equip[i]] === 1 ? '' : 's'}` : `${b.cost[p.equip[i]]} token${b.cost[p.equip[i]] === 1 ? '' : 's'}`, t: p.equip[i] }); }));
+ return out;
+}
+function openChecklist() {
+ const items = ckItems(), done = ckLoad(), n = items.filter(x => done[x.id]).length;
+ const rows = cat => items.filter(x => x.cat === cat).map(x => `<label class="ckrow${done[x.id] ? ' done' : ''}"><input type="checkbox" data-ck="${esc(x.id)}"${done[x.id] ? ' checked' : ''}><span class="ckn"><b>${esc(x.n)}</b><small>${esc(x.sub)}</small></span>${x.t ? medal(x.t) : ''}</label>`).join('');
+ openSheet('Copy into 2K', `<section class="card"><p class="hint" style="margin-top:0">Set these on your badge screen in the game and tick each one as you go. Ticks stay on this device.</p>
+ <p class="why" style="margin:0" aria-live="polite"><b>${n}</b> of ${items.length} done · ${esc(buildName())} · ${E.MODES[S.mode]}</p>
+ <div class="ck">${items.some(x => x.cat < 0) ? `<div class="ckcat"><span>Synergy pairs</span></div>${rows(-1)}` : ''}${C.map((c, k) => items.some(x => x.cat === k) ? `<div class="ckcat"><span>${c}</span><small class="why">${plan.spend[1][k]}/${plan.total[1][k]} tokens</small></div>${rows(k)}` : '').join('')}</div>
+ <div class="btns" style="margin-top:14px"><button class="btn" type="button" data-act="ckimg">Save as image</button><button class="btn ghost" type="button" data-act="cktext">Copy as text</button>${n ? '<button class="btn ghost" type="button" data-act="ckclear">Clear ticks</button>' : ''}</div><div id="ckout"></div></section>`);
+}
+document.addEventListener('change', e => {
+ const c = e.target.closest('[data-ck]'); if (!c) return;
+ const v = ckLoad(); if (c.checked) v[c.dataset.ck] = 1; else delete v[c.dataset.ck]; ckSave(v);
+ c.closest('.ckrow').classList.toggle('done', c.checked);
+ const all = ckItems(), n = all.filter(x => v[x.id]).length, el = helpSheet?.querySelector('[aria-live] b'); if (el) el.textContent = n;
+});
+function checklistImage() {
+ const items = ckItems(), W = 1080, pad = 56, lh = 64, cats = new Set(items.map(x => x.cat));
+ const H = 250 + items.length * lh + cats.size * 70 + 90, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+ const g = cv.getContext('2d'), col = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#fff';
+ g.fillStyle = '#0b0c10'; g.fillRect(0, 0, W, H); g.fillStyle = col('--red'); g.fillRect(0, 0, W, 10);
+ g.fillStyle = '#fff'; g.font = 'italic 700 60px Teko, Barlow, sans-serif'; g.fillText('BADGE IQ 27', pad, 100);
+ g.font = '600 34px Barlow, sans-serif'; g.fillText(buildName(), pad, 156);
+ g.fillStyle = col('--mut'); g.font = '500 28px Barlow, sans-serif'; g.fillText(`${E.MODES[S.mode]} · ${E.STYLES[S.style][0]}${S.style2 >= 0 ? ' + ' + E.STYLES[S.style2][0] : ''}`, pad, 200);
+ let y = 250;
+ for (const k of [-1, 0, 1, 2, 3, 4, 5]) {
+  const list = items.filter(x => x.cat === k); if (!list.length) continue;
+  y += 30; g.fillStyle = k < 0 ? col('--blue2') : col('--c' + k); g.font = '700 32px Barlow, sans-serif'; g.fillText((k < 0 ? 'Synergy pairs' : C[k]).toUpperCase(), pad, y); y += 40;
+  for (const x of list) {
+   g.fillStyle = x.t ? col('--t' + x.t) : col('--blue2'); g.beginPath(); g.arc(pad + 14, y - 10, 13, 0, 7); g.fill();
+   g.fillStyle = '#fff'; g.font = '600 32px Barlow, sans-serif'; g.fillText(x.n, pad + 44, y);
+   const tw = g.measureText(x.n).width; if (x.t) { g.fillStyle = col('--t' + x.t); g.font = '600 28px Barlow, sans-serif'; g.fillText(T[x.t], pad + 60 + tw, y); }
+   g.fillStyle = col('--mut'); g.font = '500 24px Barlow, sans-serif'; g.fillText(x.sub, pad + 44, y + 28); y += lh;
+  }
+ }
+ g.fillStyle = col('--mut'); g.font = '500 24px Barlow, sans-serif'; g.fillText('Made with Badge IQ 27 · nmeaden.github.io/badge-iq-27', pad, H - 36);
+ const url = cv.toDataURL('image/png'), out = helpSheet?.querySelector('#ckout'); if (!out) return;
+ out.innerHTML = `<p class="hint" style="margin-top:12px">Long-press the image to save or share it, or use the button.</p><img class="ckimg" src="${url}" alt="Your loadout as an image"><div class="btns" style="margin-top:8px"><a class="btn ghost" href="${url}" download="badge-iq-${buildName().replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}.png">Download image</a></div>`;
+ cv.toBlob(b => { const f = b && new File([b], 'badge-iq-loadout.png', { type: 'image/png' }); if (f && navigator.canShare?.({ files: [f] })) navigator.share({ files: [f], title: 'My Badge IQ loadout' }).catch(() => { }); });
+}
 function warnings() { return plan.warn.length ? `<div class="card" style="border:2px solid var(--bad);margin-bottom:14px">${plan.warn.map(esc).join('<br>')}</div>` : ''; }
 
 // ---------- synergy ----------
@@ -255,7 +335,7 @@ function badgeCard(i, inSheet) {
   <p class="hint">Can boost ${b.to.length} reactions: ${b.to.map(j => esc(B[j].n)).join(', ')}.</p></details></section>`;
 }
 
-document.addEventListener('toggle', e => { if (e.target.classList?.contains('gkey')) gkeyOpen = e.target.open; }, true);
+document.addEventListener('toggle', e => { if (e.target.classList?.contains('gkey')) gkeyOpen = e.target.open; if (e.target.classList?.contains('improvebox')) improveOpen = e.target.open; }, true);
 // ---------- why this badge ----------
 const LV = { core: ['core badge', 'Core badge for your style'], strong: ['strong badge', 'Strong badge for your style'], useful: ['useful badge', 'Useful for your style'], other: ['not one of its badges', ''], all: ['every badge counts the same', ''] };
 const SW = { core: 10, strong: 7, useful: 4, other: 1, all: 5 };
@@ -300,13 +380,13 @@ function whyBox(i) {
 
 // ---------- floating stage tracker ----------
 const STAGES = [['Pick a build', 'Choose a GOAT build or make your own'], ['Setup', 'A few questions on how you play, your rewards and cap breakers'], ['Your loadout', 'Your best badges and tiers for your budget'], ['Fine-tune', 'Synergy pairs, cap breakers, pins and mode compare']];
-let stageOpen = false;
+let stageOpen = false, ctrlOpen = false;
 const curStage = () => !S.chosen ? 0 : S.setup ? 1 : (S.tab === 'loadout' || S.tab === 'help') ? 2 : 3;
 function drawStage() {
- let el = $('stage'); if (!el) { el = document.createElement('div'); el.id = 'stage'; el.className = 'stage'; document.body.appendChild(el); }
- const c = curStage(), sub = c === 1 ? ` · <span>${SETUP_STEPS[S.setup - 1]}</span> (${S.setup}/${SETUP_STEPS.length})` : '';
- el.innerHTML = `${stageOpen ? `<div class="stagepanel" id="stagepanel" role="dialog" aria-label="Your progress"><b class="sph">Your progress</b>${STAGES.map(([l, d], k) => `<button type="button" class="sp${k === c ? ' on' : k < c ? ' done' : ''}" data-stage="${k}"${k === 1 && !S.chosen ? ' disabled' : ''}><span class="sn">${k < c ? '✓' : k + 1}</span><span><b>${l}</b><small>${d}</small></span></button>`).join('')}<small class="why">Tap a stage to go to it.</small></div>` : ''}
- <button type="button" class="stagebtn" id="stagebtn" aria-expanded="${stageOpen}" aria-controls="stagepanel"><span class="sdots" aria-hidden="true">${STAGES.map((x, k) => `<i class="${k === c ? 'on' : k < c ? 'done' : ''}"></i>`).join('')}</span><span>Stage ${c + 1} of ${STAGES.length}: <b>${STAGES[c][0]}</b>${sub}</span></button>`;
+ const el = $('stageslot'), pn = $('stagepanelslot');
+ const c = curStage(), sub = c === 1 ? ` · <span>${SETUP_STEPS[S.setup - 1]}</span>` : '';
+ pn.innerHTML = `${stageOpen ? `<div class="stagepanel" id="stagepanel" role="dialog" aria-label="Your progress"><b class="sph">Your progress</b>${STAGES.map(([l, d], k) => `<button type="button" class="sp${k === c ? ' on' : k < c ? ' done' : ''}" data-stage="${k}"${k === 1 && !S.chosen ? ' disabled' : ''}><span class="sn">${k < c ? '✓' : k + 1}</span><span><b>${l}</b><small>${d}</small></span></button>`).join('')}<small class="why">Tap a stage to go to it.</small></div>` : ''}`;
+ el.innerHTML = `<button type="button" class="stagebtn" id="stagebtn" aria-expanded="${stageOpen}" aria-controls="stagepanel"><span class="sdots" aria-hidden="true">${STAGES.map((x, k) => `<i class="${k === c ? 'on' : k < c ? 'done' : ''}"></i>`).join('')}</span><span><span class="sr">Stage ${c + 1} of ${STAGES.length}: </span><b>${STAGES[c][0]}</b>${sub}</span></button>`;
 }
 function goStage(k) {
  stageOpen = false;
@@ -341,7 +421,13 @@ function openSheet(title, html, focusSel) {
  const t = focusSel && o.querySelector(focusSel); if (t) setTimeout(() => t.scrollIntoView({ block: 'start' }), 30);
  o.querySelector('[data-act="helpclose"]').focus({ preventScroll: true });
 }
-function openBadge(i) { openSheet(esc(B[i].n), badgeCard(i, true)); }
+function pinSet(i) {
+ const m = plan.c.m[i], cur = S.pins[B[i].n], btn = (v, l, on) => `<button type="button" data-pinset="${i}:${v}" aria-pressed="${on}">${l}</button>`;
+ let o = btn('a', 'Auto', cur == null) + btn(-1, 'Never', cur === -1);
+ for (let t = 1; t <= m; t++) o += btn(t, 'Pin ' + T[t], cur === t);
+ return `<section class="card" style="margin-bottom:12px"><b>Your call on this badge</b><p class="hint" style="margin:4px 0 0">Auto lets Badge IQ decide. Pin keeps it at that tier and Never keeps it out; everything else is picked again around it.</p><div class="pinset" role="group" aria-label="Preference for ${esc(B[i].n)}">${o}</div></section>`;
+}
+function openBadge(i) { openSheet(esc(B[i].n), pinSet(i) + badgeCard(i, true)); }
 
 // ---------- build ----------
 function build() {
@@ -383,10 +469,10 @@ const HELP = [
   ['Read your loadout.', 'Everything is worked out again straight away when you change anything.'],
   ['Switch builds any time.', 'Tap the player card at the top. The Section menu under it moves between the parts of the planner.'],
   ['Start over.', 'Tap Start over at the top to clear the current build and go back to the start screen. Undo brings it back.'],
-  ['Stage tracker.', 'The bar floating at the bottom shows which stage you are at. Tap it to see what each stage is for and jump to one.'],
+  ['Stage tracker.', 'The bar under the player card shows which stage you are at. Tap it to see what each stage is for and jump to one. The button above it shows your mode and playstyle; tap it to change them.'],
   ['Opening the app.', 'It always opens on the start screen. Continue where you left off reopens the last build you had open, and your saved builds are listed there too.']]],
  ['setup', 'The setup questions', [
-  'Picking a build opens a few questions. You can go back, skip the rest, or answer them all again later from Build & budget.',
+  'Picking a build asks for your game mode and playstyle, then shows your loadout straight away. The other questions are under Improve accuracy at the top of the Loadout, and every one you answer makes the picks fit you better. You can also answer them all again from Build & budget.',
   ['How you play.', 'Your game mode and playstyle. Mode changes pop counts and team badges. Playstyle decides which badges matter most, and you can mix in a second style.'],
   ['Your role.', 'How you play each area: rebounding, defense, finishing, shooting and playmaking.'],
   ['Specialization.', 'Your build specialization and highest goal completed. Its rewards are counted for you.'],
@@ -411,7 +497,8 @@ const HELP = [
   ['Bars.', 'The top bar is slots used and the bottom bar is tokens used. Blue is bonus slots and tokens placed in that category.'],
   ['More badges or Fewer, higher tiers.', 'Choose whether to spread tokens across more badges or put them into fewer badges at higher tiers.'],
   ['Unlocked but benched.', 'Badges your ratings unlock that didn\'t make the cut.'],
-  ['Copy loadout.', 'Copies the loadout as text to paste anywhere.']]],
+  ['Copy into 2K.', 'A checklist of your synergy pairs and badges to tick off while you set them in the game. Save it as an image to share, or copy it as text.'],
+  ['What changed.', 'After you change anything, the Loadout lists the badges that were added, dropped or moved to another tier.']]],
  ['logic', 'Why Badge IQ picks a badge', [
   'Every badge gets a score for you, and the loadout is the set of badges and tiers with the highest total score that fits your slots and tokens. Tap any badge name to see its score worked out.',
   ['Playstyle.', 'Your style rates each badge as core (10), strong (7), useful (4) or not one of its badges (1). A second style blends in at 35%. All-rounder counts every badge the same (5).'],
@@ -427,7 +514,7 @@ const HELP = [
   'Each tier shows the measured number and the change from no badge, and your current tier is marked. Use it to see where a tier is worth the tokens, for example when Bronze already gives most of the gain.',
   'They are averages from controlled tests, so real games vary. Badges without a 2K27 test show requirements and pairings only.']],
  ['pins', 'Pins and Never', [
-  'Every badge row has a menu on the right. Pick a tier to pin the badge at that tier, or Never to keep it out. Everything else is picked again around your choice.',
+  'Tap any badge to open its panel. Pick a tier to pin the badge at that tier, or Never to keep it out. Everything else is picked again around your choice.',
   'Pins show as tags on the badge. Clear pins on the Loadout puts everything back to automatic.']],
  ['synergy', 'Synergy pairs', [
   'Each synergy slot holds a pair. The fuse badge is boosted by +1 or +2 tiers all game and costs no tokens. The reaction badge gets the same boost once the fuse has popped enough times in a game.',
@@ -583,8 +670,10 @@ function setup() {
   body = `<h2>Any bonus badge slots or tokens?</h2><p class="hint">Bonus slots and tokens come from rewards and can go in any category. Check the dashed badge slots and the bonus token count on your badge screen. Badge IQ puts them wherever they help most.${specS() ? ` <span>Your ${C[S.spec]} specialization gives ${specS()} slot${specS() > 1 ? 's' : ''} and ${specT()} tokens of these.</span>` : ''}</p>
   <div class="flds" style="grid-template-columns:1fr;max-width:560px"><div class="fld">Bonus badge slots${segNum('data-sbs', 0, 10, S.bonusS)}</div><div class="fld">Bonus tokens${segNum('data-sbt', 0, 20, S.bonusT)}</div></div>`;
  }
- return `<section class="card setup"><div class="helpbar" style="margin:0 0 8px">${helpBtn(SETUP_HELP[st] || 'setup')}</div><div class="dots">${dots}</div><p class="why" style="margin:6px 0 2px">Setting up <b>${esc(buildName())}</b></p>${body}
- <div class="btns" style="margin-top:16px">${st > 1 ? '<button class="btn ghost" type="button" data-act="sback">Back</button>' : ''}<button class="btn" type="button" data-act="snext">${st < 6 ? 'Next' : 'Build my loadout'}</button><button class="btn ghost" type="button" data-act="sskip">Skip setup</button></div></section>`;
+ return `<section class="card setup"><div class="helpbar" style="margin:0 0 8px">${helpBtn(SETUP_HELP[st] || 'setup')}</div>${S.one ? '' : `<div class="dots">${dots}</div>`}<p class="why" style="margin:6px 0 2px">Setting up <b>${esc(buildName())}</b></p>${body}
+ <div class="btns snav">${S.one ? `<button class="btn" type="button" data-act="sone">Done, update my loadout</button>`
+  : st === 1 ? `<button class="btn" type="button" data-act="sfinish">Show my loadout</button><button class="btn ghost" type="button" data-act="snext">Answer more questions first</button>`
+  : `${'<button class="btn ghost" type="button" data-act="sback">Back</button>'}<button class="btn" type="button" data-act="snext">${st < 6 ? 'Next' : 'Build my loadout'}</button><button class="btn ghost" type="button" data-act="sskip">Skip the rest</button>`}</div></section>`;
 }
 const COOK = ['Reading your ratings', 'Checking badge tiers', 'Testing synergy pairs', 'Placing bonus slots', 'Locking in your loadout'];
 function cook(done, after) {
@@ -595,7 +684,13 @@ function cook(done, after) {
  setTimeout(() => { done(); }, 50);
  setTimeout(() => { clearInterval(t); o.classList.add('out'); setTimeout(() => { o.remove(); after?.(); }, 250); }, 1700);
 }
+function oneDone() {
+ const k = S.setup; applySpec();
+ if (k === 4 && !S.custom) S.plan = S.capN > 0 ? planCaps(S.capN).plan.slice() : z(21);
+ S.asked = { ...(S.asked || {}), [k]: 1 }; S.setup = 0; S.one = false; S.tab = 'loadout'; cache = {}; render(); scrollTo(0, 0); toast('Loadout updated');
+}
 function finishSetup() {
+ S.one = false;
  const custom = S.custom; S.setup = 0; S.tab = custom ? 'build' : 'loadout'; let planned = 0;
  applySpec();
  cook(() => { if (!custom) { S.plan = z(21); if (S.capN > 0) { const adv = planCaps(S.capN); S.plan = adv.plan.slice(); planned = sum(S.plan); } } cache = {}; render(); scrollTo(0, 0); },
@@ -603,10 +698,10 @@ function finishSetup() {
 }
 function render() { renderMain(); drawStage(); }
 function renderMain() {
- if (S.chosen && S.setup) { header(); $('tabs').style.display = 'none'; document.querySelector('.ctrls').style.display = 'none'; $('view').innerHTML = setup(); save(); return; }
+ if (S.chosen && S.setup) { header(); $('tabs').style.display = 'none'; $('view').innerHTML = setup(); save(); return; }
  if (!S.chosen) { const f = document.activeElement?.id; header(); $('view').innerHTML = iosTip() + `<div class="helpbar">${helpBtn('start')}</div>` + welcome(); if (f === 'pq') { const el = $('pq'); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); } save(); return; }
  const y = scrollY, f = document.activeElement?.id;
- compute(); header();
+ compute(); trackChange(); header();
  $('view').innerHTML = (S.tab === 'help' ? '' : `<div class="helpbar">${helpBtn(HELP_FOR[S.tab] || 'start')}</div>`) + (S.custom && S.tab !== 'help' ? CUSTOM_NOTE : '') + (VIEWS[S.tab] || loadout)();
  if (S.tab === 'help' && hq) filterGuide();
  if (f && $(f) && /^(bq|gq|pq)$/.test(f)) { const el = $(f); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); }
@@ -646,6 +741,16 @@ document.addEventListener('click', e => {
  if (d.help) { openHelp(d.help); return; }
  if (d.badge !== undefined) { openBadge(+d.badge); return; }
  if (t.id === 'stagebtn') { stageOpen = !stageOpen; drawStage(); return; }
+ if (t.id === 'sumbtn') { ctrlOpen = !ctrlOpen; header(); return; }
+ if (d.pinset) { const [i, v] = d.pinset.split(':'), n = B[+i].n; commit(() => { if (v === 'a') delete S.pins[n]; else S.pins[n] = +v; }); openBadge(+i); return; }
+ if (d.improve) { commit(() => { S.setup = +d.improve; S.one = true; }); scrollTo(0, 0); return; }
+ if (d.act === 'sone') { oneDone(); return; }
+ if (d.act === 'sfinish') { S.asked = { ...(S.asked || {}), 1: 1 }; finishSetup(); return; }
+ if (d.act === 'chgclose') { chg = null; render(); return; }
+ if (d.act === 'checklist') { openChecklist(); return; }
+ if (d.act === 'ckimg') { checklistImage(); return; }
+ if (d.act === 'cktext') { copyText(loadoutText(), 'Loadout copied'); return; }
+ if (d.act === 'ckclear') { ckSave({}); openChecklist(); return; }
  if (d.stage !== undefined) { goStage(+d.stage); return; }
  if (d.act === 'helpclose') { closeHelp(); return; }
  if (d.pop || d.unpop) { const k = B[+(d.pop || d.unpop)].n; pc[k] = Math.max(0, (pc[k] || 0) + (d.pop ? 1 : -1)); savePc(); render(); return; }
@@ -691,9 +796,9 @@ document.addEventListener('click', e => {
  if (a === 'clearplan') commit(() => S.plan = z(21));
  if (a === 'resetbud') commit(() => { S.slots = G[S.g].slots.slice(); S.tokens = G[S.g].tokens.slice(); });
  if (a === 'custom') { commit(() => { pickOpen = false; S = { ...blankCustom(S), saves: S.saves }; S.tab = 'build'; S.setup = firstStep(); }); document.querySelector('.setup')?.scrollIntoView(); }
- if (a === 'snext') { if (S.setup === 3) applySpec(); if (S.setup < 6) { S.setup = nextStep(S.setup); render(); document.querySelector('.setup')?.scrollIntoView(); } else finishSetup(); }
+ if (a === 'snext') { S.asked = { ...(S.asked || {}), [S.setup]: 1 }; if (S.setup === 3) applySpec(); if (S.setup < 6) { S.setup = nextStep(S.setup); render(); document.querySelector('.setup')?.scrollIntoView(); } else finishSetup(); }
  if (a === 'sback') { S.setup = prevStep(S.setup); render(); document.querySelector('.setup')?.scrollIntoView(); }
- if (a === 'sskip') finishSetup();
+ if (a === 'sskip') { S.asked = { ...(S.asked || {}), [S.setup]: 1 }; finishSetup(); }
  if (a === 'roletyp') { const g = G[S.g]; if (g && ROLE_POS[g.pos]) { S.focus = { ...ROLE_POS[g.pos] }; render(); } }
  if (a === 'roleclr') { S.focus = {}; render(); }
  if (a === 'cbnone') { S.done = z(21); render(); }
@@ -737,7 +842,7 @@ document.addEventListener('input', e => {
 });
 addEventListener('claude:export', e => e.detail.setRows?.('#view', B.map((b, i) => ({ Badge: b.n, Category: C[b.c], Tier: plan ? T[plan.equip[i]] : '', Role: plan ? ({ F: 'Fuse', R: 'Reaction' })[plan.role[i]] || '' : '' }))));
 (() => { let app = ''; try { app = window.BadgeIQApp ? window.BadgeIQApp.version() : ''; } catch (e) { } const p = document.createElement('p'); p.id = 'ver'; p.innerHTML = `Badge IQ 27 · version ${VERSION} (${RELEASED})${app ? ' · Android app ' + esc(app) : ''} · <a id="report" href="${REPO}/issues/new" target="_blank" rel="noopener">Report wrong data or a bug</a> · <a href="${REPO}" target="_blank" rel="noopener">Source code (MIT)</a>`; $('foot').appendChild(p); })();
-document.addEventListener('click', e => { if (stageOpen && !e.target.closest('#stage')) { stageOpen = false; drawStage(); } }, true);
+document.addEventListener('click', e => { if (stageOpen && !e.target.closest('#stageslot,#stagepanelslot')) { stageOpen = false; drawStage(); } }, true);
 document.addEventListener('click', e => { const a = e.target.closest('#report'); if (a) a.href = reportLink(); }, true);
 if (/^#b=/.test(location.hash)) { try { const st = readCode(location.hash); hist.push(JSON.stringify(S)); S = { ...st, saves: S.saves, tab: 'loadout', chosen: true }; setTimeout(() => toast('Shared build loaded. Tap undo to go back.'), 300); } catch (e) { setTimeout(() => toast("That share link didn't work"), 300); } try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
 render();
